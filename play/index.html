@@ -217,7 +217,7 @@
   @keyframes roll { from { transform: rotate(-200deg) scale(.4); } to { transform: rotate(0) scale(1); } }
   .called { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
   .called span { background: #fff; border-radius: 12px; padding: 4px 10px; font-family: var(--disp); border-bottom: 3px solid var(--line); }
-  .board { display: grid; gap: 6px; background: var(--night); padding: 8px; border-radius: 20px; max-width: min(520px, calc(100dvh - 250px)); margin: 0 auto; }
+  .board { display: grid; gap: 6px; background: var(--night); padding: 8px; border-radius: 20px; max-width: min(520px, calc(100dvh - 330px)); min-width: 240px; margin: 0 auto; }
   .bc { aspect-ratio: 1; border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4px; position: relative; font-family: var(--disp); font-size: clamp(15px, 3.4vw, 22px); }
   .bc .emo { font-size: clamp(22px, 5vw, 34px); }
   .bc.on::after { content: ''; position: absolute; inset: 10%; border-radius: 50%; border: 6px solid rgba(239,75,75,.85); animation: popin .25s; }
@@ -245,7 +245,7 @@
   .mole.hit .w { background: var(--ok); color: #fff; } .mole.hit::before { content: '✖ᴥ✖'; }
   .mole.miss .w { background: var(--no); color: #fff; }
   .sky { background: linear-gradient(#8ec9ff, #d7ecff); }
-  .bal { position: absolute; bottom: -130px; width: 112px; height: 130px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--disp); font-size: 19px; color: #fff; border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%; padding: 10px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .bal { position: absolute; bottom: -150px; width: 128px; height: 150px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--disp); font-size: clamp(20px, 3.4vw, 26px); color: #fff; border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%; padding: 10px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
   .bal::after { content: ''; position: absolute; bottom: -34px; left: 50%; width: 2px; height: 34px; background: rgba(0,0,0,.25); }
   .bal.boom { animation: boom .25s forwards; }
   @keyframes boom { to { transform: translateX(-50%) scale(1.6); opacity: 0; } }
