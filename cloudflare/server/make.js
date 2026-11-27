@@ -16,19 +16,22 @@ const MAKE_TEACHER = 30, MAKE_ALL = 1000;                  // 설정이 비었�
 const GAME_MAX = 60000;                                    // 저장하는 놀이 JSON 크기 한도(글자)
 
 // 놀이 틀. play/index.html의 TPL과 같은 id. n = 조각 수(적어도 · 많아야), use = 이 틀이 쓰는 칸, how = AI에게 주는 설명
+// 2026-11-27 2판(휴먼쌤 "휴플의 게임메이커 급은되어야지"): 모든 조각에 그림 글자 emo, 액션 놀이 둘(whack · balloon) 더함
 export const PLAY_TPL = {
-  flash:  { ko: '낱말 카드',      n: [6, 16], use: 'ko t',        how: '카드 앞에 한국어 낱말·표현(ko), 뒤에 뜻(t). 눌러 뒤집고 소리로 듣는다.' },
-  match:  { ko: '짝 맞추기',      n: [4, 8],  use: 'ko t',        how: '뒤집힌 카드에서 한국어(ko)와 뜻(t) 짝을 찾는다. ko와 t가 짧아야 한다(카드 한 장에 들어가게).' },
-  quiz:   { ko: '고르기 퀴즈',    n: [4, 10], use: 'ko t choices answer', how: '한국어 질문(ko)과 그 뜻(t), 한국어 보기 3~4개(choices), 답(answer, choices 가운데 하나와 똑같이).' },
-  listen: { ko: '듣고 고르기',    n: [4, 10], use: 'ko t choices answer', how: '기기가 한국어(ko)를 소리 내어 읽고, 학습자는 들은 것을 보기(choices)에서 고른다. 보기는 한국어 3~4개, answer는 ko와 같은 글자 또는 그 뜻을 나타내는 보기. t는 ko의 뜻.' },
-  blank:  { ko: '빈칸 채우기',    n: [4, 10], use: 'ko t choices answer', how: '한국어 문장(ko)에 빈칸 ___ 를 꼭 한 번 넣는다. answer = 빈칸에 들어갈 말, choices = answer를 넣은 보기 3~4개, t = 완성 문장의 뜻.' },
-  order:  { ko: '문장 만들기',    n: [4, 8],  use: 'ko t',        how: '완성된 한국어 문장(ko). 띄어쓰기로 나눈 조각 2~7개를 섞어 학습자가 차례대로 놓는다. t = 뜻.' },
-  ox:     { ko: '맞아요 틀려요',  n: [5, 10], use: 'ko t ok',     how: '한국어 문장(ko)이 맞는지(ok true/false). t = 문장 뜻. 틀린 문장은 왜 틀렸는지 t 끝에 짧게.' },
-  dialog: { ko: '대화 순서 맞추기', n: [4, 8], use: 'who ko t',   how: '두세 사람의 짧은 대화를 바른 차례대로. who = 말하는 사람 이름, ko = 한 줄 말, t = 뜻. 학습자는 섞인 줄을 차례대로 놓는다.' },
-  sort:   { ko: '나누기',         n: [6, 12], use: 'ko t group',  how: '한국어 낱말(ko)을 묶음(group, 한국어 2~3가지)으로 나눈다. t = 뜻.' },
-  wheel:  { ko: '말하기 돌림판',  n: [6, 12], use: 'ko t',        how: '돌림판 칸마다 학습자가 한국어로 대답할 질문이나 말할 거리(ko)와 뜻(t). 반 전체 · 짝 활동에 좋다.' },
-  role:   { ko: '역할극 카드',    n: [2, 6],  use: 'who ko t',    how: '역할 카드. who = 역할 이름, ko = 그 역할이 할 일과 쓸 한국어 표현(한두 문장), t = 뜻. 같은 장면 안의 역할들.' },
-  bingo:  { ko: '빙고',           n: [9, 16], use: 'ko t',        how: '선생님이 부르는 한국어 낱말(ko)과 뜻(t). 화면이 낱말을 섞어 3×3 또는 4×4 판을 만든다. 9개면 3×3, 16개면 4×4.' }
+  flash:  { ko: '낱말 카드',      n: [6, 16], use: 'emo ko t',        how: '카드 앞에 그림(emo)과 한국어 낱말·표현(ko), 뒤에 뜻(t). 뒤집어 보고 소리로 듣는다.' },
+  match:  { ko: '짝 맞추기',      n: [4, 8],  use: 'emo ko t',        how: '뒤집힌 카드에서 한국어(ko) 카드와 그림·뜻(emo, t) 카드 짝을 찾는다. ko와 t가 짧아야 한다(카드 한 장에 들어가게).' },
+  quiz:   { ko: '퀴즈 쇼',        n: [4, 10], use: 'emo ko t choices answer', how: '색 타일 넷에서 고르는 퀴즈. 한국어 질문(ko)과 그 뜻(t), 한국어 보기 3~4개(choices), 답(answer, choices 가운데 하나와 똑같이).' },
+  listen: { ko: '듣고 고르기',    n: [4, 10], use: 'emo ko t choices answer', how: '기기가 한국어(ko)를 소리 내어 읽고, 학습자는 들은 것을 보기(choices)에서 고른다. 보기는 한국어 3~4개이고 다른 조각의 ko와 같게 쓰면 보기에도 그림이 붙는다. answer는 ko와 같은 글자 또는 그 뜻을 나타내는 보기. t는 ko의 뜻.' },
+  blank:  { ko: '빈칸 채우기',    n: [4, 10], use: 'emo ko t choices answer', how: '한국어 문장(ko)에 빈칸 ___ 를 꼭 한 번 넣는다. answer = 빈칸에 들어갈 말, choices = answer를 넣은 보기 3~4개, t = 완성 문장의 뜻.' },
+  order:  { ko: '문장 만들기',    n: [4, 8],  use: 'emo ko t',        how: '완성된 한국어 문장(ko). 띄어쓰기로 나눈 블록 2~7개를 섞어 학습자가 차례대로 놓는다. t = 뜻(학습자가 이 뜻을 보고 문장을 만든다).' },
+  ox:     { ko: '맞아요 틀려요',  n: [5, 10], use: 'emo ko t ok',     how: '한국어 문장(ko)이 맞는지(ok true/false). t = 문장 뜻. 틀린 문장은 왜 틀렸는지 t 끝에 짧게.' },
+  dialog: { ko: '대화 이어 가기', n: [4, 8],  use: 'who ko t',        how: '두 사람의 짧은 대화를 바른 차례대로. who = 말하는 사람 이름(둘째로 말하는 사람이 학습자 역), ko = 한 줄 말, t = 뜻. 학습자는 메신저처럼 자기 차례에 알맞은 말을 골라 대화를 이어 간다.' },
+  sort:   { ko: '바구니 나누기',  n: [6, 12], use: 'emo ko t group',  how: '한국어 낱말(ko)을 바구니(group, 한국어 2~3가지)에 나눠 담는다. t = 뜻.' },
+  wheel:  { ko: '말하기 돌림판',  n: [6, 10], use: 'emo ko t',        how: '돌림판 칸마다 학습자가 한국어로 대답할 질문이나 말할 거리(ko)와 뜻(t). 반 전체 · 짝 활동에 좋다.' },
+  role:   { ko: '역할극 카드',    n: [2, 6],  use: 'emo who ko t',    how: '역할 카드. who = 역할 이름, ko = 그 역할이 할 일과 쓸 한국어 표현(한두 문장), t = 뜻. 같은 장면 안의 역할들. 1분 타이머가 있다.' },
+  bingo:  { ko: '빙고',           n: [9, 16], use: 'emo ko t',        how: '선생님이 공을 뽑아 부르는 한국어 낱말(ko)과 뜻(t). 학생은 기기의 판에 표시하거나 인쇄한 판을 쓴다. 9개면 3×3, 16개면 4×4.' },
+  whack:  { ko: '낱말 두더지',    n: [5, 12], use: 'emo ko t',        how: '액션 놀이. 위에 뜻(t)과 그림(emo)이 나오면, 그 낱말(ko)이 적힌 두더지를 잡는다. 낱말은 짧은 한국어(1~3어절), 서로 헷갈리지 않게.' },
+  balloon:{ ko: '풍선 터뜨리기',  n: [5, 12], use: 'emo ko t',        how: '액션 놀이. 위에 뜻(t)과 그림(emo)이 나오면, 그 낱말(ko)이 적힌 풍선을 터뜨린다. 낱말은 짧은 한국어(1~3어절).' }
 };
 const TPL_IDS = Object.keys(PLAY_TPL);
 const AGES = { kid4: '4~6살 유아(글자를 거의 못 읽음, 그림·소리·짧은 낱말)', kid7: '7~9살 초등 저학년', kid10: '10~12살 초등 고학년', teen: '청소년', adult: '성인' };
@@ -36,8 +39,8 @@ const PLACES = { class: '교실 큰 화면에 띄워 반 전체가 본다', each
 const GROUPS = { solo: '혼자', pair: '짝', team: '모둠', all: '반 전체' };
 const MEANS = { fr: '프랑스어', en: '영어' };
 
-const ITEM = { type: 'object', additionalProperties: false, required: ['ko', 't', 'choices', 'answer', 'ok', 'who', 'group'],
-  properties: { ko: { type: 'string' }, t: { type: 'string' }, choices: { type: 'array', items: { type: 'string' } }, answer: { type: 'string' }, ok: { type: 'boolean' }, who: { type: 'string' }, group: { type: 'string' } } };
+const ITEM = { type: 'object', additionalProperties: false, required: ['emo', 'ko', 't', 'choices', 'answer', 'ok', 'who', 'group'],
+  properties: { emo: { type: 'string' }, ko: { type: 'string' }, t: { type: 'string' }, choices: { type: 'array', items: { type: 'string' } }, answer: { type: 'string' }, ok: { type: 'boolean' }, who: { type: 'string' }, group: { type: 'string' } } };
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['tpl', 'title', 'desc', 'desc_t', 'guide', 'guide_t', 'why', 'items'],
   properties: { tpl: { type: 'string', enum: TPL_IDS }, title: { type: 'string' }, desc: { type: 'string' }, desc_t: { type: 'string' }, guide: { type: 'string' }, guide_t: { type: 'string' }, why: { type: 'string' }, items: { type: 'array', items: ITEM } } };
 
@@ -50,6 +53,7 @@ ${TPL_IDS.map(id => `- ${id} (${PLAY_TPL[id].ko}, 조각 ${PLAY_TPL[id].n[0]}~${
 - 교사가 틀을 정해 주면 그 틀을 쓴다. '맡기기'면 학습자 나이 · 장소 · 활동 꼴 · 시간에 가장 맞는 틀을 고르고 까닭을 why에 한 문장(한국어)으로.
 - 한국어는 학습자 수준에 맞게, 자연스럽고 바른 표준어로. 맞춤법과 띄어쓰기를 꼭 지킨다. 유아 · 하 수준은 낱말과 아주 짧은 표현만.
 - 뜻(t, desc_t, guide_t)은 학습자 언어로 쓴다. 한국어를 그대로 옮겨 적지 않는다.
+- emo: 그 조각을 나타내는 그림 글자(이모지) 딱 하나. 아이가 뜻을 그림으로 알 수 있게 고른다. 알맞은 것이 없으면 빈 문자열.
 - 틀이 쓰지 않는 칸은 빈 문자열 · 빈 배열 · false로 둔다.
 - 조각 수는 그 틀의 범위 안에서, 수업 시간에 맞게.
 - title: 학습자에게 보이는 한국어 제목 20자 안. desc: 한국어 한 줄 설명 40자 안(해요체). guide: 학습자에게 하는 한국어 안내 한 문장(해요체, 30자 안).
@@ -158,6 +162,7 @@ export function cleanGame(g, mean) {
   const items = (Array.isArray(g.items) ? g.items : []).slice(0, T.n[1]).map(x => {
     x = x || {};
     const it = { ko: s(x.ko, 160), t: s(x.t, 200) };
+    if (use.includes('emo')) { const e = [...s(x.emo, 16).replace(/[\p{L}\p{N}\s.,!?'"()<>/\\-]/gu, '')].slice(0, 8).join(''); if (e) it.emo = e; }   // 그림 글자만(글자 · 숫자는 버림)
     if (use.includes('choices')) {
       it.choices = (Array.isArray(x.choices) ? x.choices : []).map(c => s(c, 60)).filter(Boolean).filter((c, i, a) => a.indexOf(c) === i).slice(0, 4);
       it.answer = s(x.answer, 60);

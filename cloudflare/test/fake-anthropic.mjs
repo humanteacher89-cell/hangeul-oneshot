@@ -18,7 +18,7 @@ function answer(body) {
   // 놀이 만들기(2026-11-27, server/make.js): 기본은 고르기 퀴즈 5문항. [[few]]면 조각이 모자라 서버가 버린다(ai_fail)
   if (props.includes('tpl')) {
     const asked = JSON.stringify(body.messages);
-    const it = (ko, t, choices, answer) => ({ ko, t, choices, answer, ok: false, who: '', group: '' });
+    const it = (ko, t, choices, answer) => ({ emo: '☕', ko, t, choices, answer, ok: false, who: '', group: '' });
     const items = [it('“커피 주세요”는 어디에서 해요?', 'Où dit-on « un café, s’il vous plaît » ?', ['카페', '약국', '지하철'], '카페'),
       it('“얼마예요?”의 뜻은?', 'Que veut dire « 얼마예요 ? »', ['얼마나 걸려요', '값이 얼마예요', '몇 시예요'], '값이 얼마예요'),
       it('차가운 커피는?', 'Le café froid ?', ['아이스 아메리카노', '따뜻한 우유', '녹차'], '아이스 아메리카노'),
