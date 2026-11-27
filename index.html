@@ -541,6 +541,30 @@
   .fopts::-webkit-scrollbar { display: none; }
   .fo { flex: none; padding: 6px 12px; border: 0; border-radius: 999px; background: #F6EFE6; font-size: 13.5px; font-weight: 800; color: #6E5E50; white-space: nowrap; }
   .fo.on { background: var(--ink); color: #fff; }
+  /* 조건으로 찾기 · 배울 것 · 놀이 만들기(2026-11-27) */
+  .fbox { margin: 10px 0 4px; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 4px 0; }
+  .fo .lvb { margin-right: 2px; }
+  .item .sk { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .item .sk i { font-style: normal; font-size: 11.5px; font-weight: 800; color: #6E5E50; background: #F6EFE6; border-radius: 999px; padding: 2px 8px; }
+  .item .sk i.ft { background: #E5EEFF; color: #2F5FC4; }
+  .findin { margin: 10px 0 2px; }
+  .skgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .skcard { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 12px 6px; box-shadow: var(--press); }
+  .skcard .e { font-size: 22px; font-weight: 900; line-height: 1.2; } .skcard b { font-size: 14px; } .skcard small { font-size: 12px; color: var(--sub); font-weight: 700; }
+  .mkentry { border-color: #FFC9AE; background: #FFF6F0; }
+  .mkwrap .f { margin-top: 14px; }
+  .mkwrap .btn { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .mkwrap .btn svg { width: 20px; height: 20px; }
+  .mkleft { text-align: center; }
+  .mkhead { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+  .mktpl { align-self: flex-start; background: var(--ink); color: #fff; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 4px 12px; }
+  .mkwhy { margin: 0; font-size: 14px; color: #5E4F42; } .mkwhy b { color: var(--sub); margin-right: 4px; }
+  .mkframe { border: 2px solid var(--line); border-radius: 20px; overflow: hidden; background: #FFF8EE; }
+  .mkframe iframe { display: block; width: 100%; height: 560px; border: 0; }
+  .mksave { margin-top: 14px; }
+  .mkbusy .e { animation: mkspin 1.2s linear infinite; display: inline-block; }
+  @keyframes mkspin { to { transform: rotate(360deg); } }
+  .row2 { display: flex; gap: 10px; } .row2 > .f { flex: 1; }
   .fo.k-하.on { background: var(--g); } .fo.k-중.on { background: var(--bl); } .fo.k-상.on { background: var(--pu); }
   .fo.srt.on { background: var(--bl); }
   .fo.zero:not(.on) { opacity: .6; }   /* 담은 자료가 없는 레벨 */
@@ -737,22 +761,14 @@
     const pos = at ? at.index + at[0].length : 0;
     return new File([text.slice(0, pos) + HTML_SHIM + text.slice(pos)], fl.name, { type: 'text/html' });
   }
-  // HTML에서 AI에게 보낼 글 뽑기(스크립트는 실행되지 않는다). 화면 글이 적은 앱은 스크립트 안의 문제·낱말로 내용을 알 수 있어 함께 보낸다
-  async function htmlText(fl) {
-    const buf = await fl.slice(0, 2097152).arrayBuffer();
-    let raw; try { raw = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { raw = new TextDecoder('euc-kr').decode(buf); }
-    const doc = new DOMParser().parseFromString(raw, 'text/html');
-    const code = [...doc.querySelectorAll('script:not([src])')].map(s => s.textContent).join('\n').replace(/\s+/g, ' ').slice(0, 4000);
-    doc.querySelectorAll('script,style,noscript,svg').forEach(x => x.remove());
-    const text = String(doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ').trim().slice(0, 4000);
-    const md = doc.querySelector('meta[name="description"],meta[property="og:description"]');
-    return { name: fl.name, title: String(doc.title || '').trim(), desc: md ? String(md.getAttribute('content') || '').trim() : '', text: (text + '\n' + code).trim() };
-  }
-  const AI_FILE_MAX_MB = 5;   // AI 도우미가 읽는 파일 한도(cloudflare/server/ai.js와 같게). 사진은 줄여서 보낸다
+  // 배울 것(2026-11-27 휴먼쌤 "B로"): config.js SKILLS 고정 목록. 자료마다 하나 이상
+  const SKILLS = CFG.SKILLS || [];
+  const skillName = k => { const s = SKILLS.find(x => x.key === k); return s ? (lang === 'fr' ? s.fr : lang === 'en' ? s.en : s.key) : k; };
+  const skillEmo = k => { const s = SKILLS.find(x => x.key === k); return s ? s.emo : ''; };
 
   // 자료 유형 그림과 바탕색
   const TYPE_ICON = { '듣기': ['🎧', '#E3F0FF'], '읽기': ['📖', '#E3F5EA'], '쓰기': ['✏️', '#FFE9DE'], '말하기': ['💬', '#FFE4EE'], '어휘': ['🔤', '#FFF0D6'],
-    '문법': ['🧩', '#EAF0F2'], '앱': ['📱', '#EFE7FF'], '게임': ['🎮', '#EFE7FF'], '영상': ['🎬', '#FFE3E3'], '활동지': ['📝', '#DDF4F1'], '학습지': ['📝', '#DDF4F1'], '퀴즈': ['❓', '#F1E8FF'], '기타': ['📎', '#F1ECE6'] };
+    '문법': ['🧩', '#EAF0F2'], '앱': ['📱', '#EFE7FF'], '놀이': ['🎲', '#FFF0C2'], '게임': ['🎮', '#EFE7FF'], '영상': ['🎬', '#FFE3E3'], '활동지': ['📝', '#DDF4F1'], '학습지': ['📝', '#DDF4F1'], '퀴즈': ['❓', '#F1E8FF'], '기타': ['📎', '#F1ECE6'] };
   // 주제 카드 바탕색(주제 순서대로 돌아가며)
   const PASTELS = ['#FFE6D3', '#DCEEFF', '#FFF0C2', '#DFF5E7', '#ECE4FF', '#FFE1E8', '#D7F2F4', '#F6EAD7'];
   // 주제 그림: 시트 '주제' 탭의 '아이콘' 칸이 먼저, 비어 있으면 주제 이름으로 고르고, 그래도 없으면 첫 글자
@@ -874,22 +890,7 @@
       mockNote: '견본 자료로 보는 중 · 올린 자료는 이 기기에만 남아요',
       // AI 도우미(2026-11-05): 로그인한 교사만. 올리기 자동 채우기 · 자료 추천 · 활동지 만들기
       fDescFr: '프랑스어 설명', phDescFr: '예: Répéter en regardant les images',
-      aiTitle: 'AI 도우미', aiEntrySub: '자료 추천 · 활동지 만들기', aiTabRec: '자료 추천', aiTabWs: '활동지 만들기', aiOff: 'AI 도우미가 지금 꺼져 있어요',
-      aiFillBtn: 'AI로 칸 채우기', aiFillBusy: 'AI가 자료를 읽는 중…', aiFillHint: '링크를 넣거나 파일을 고른 뒤 누르면 제목·유형·레벨·설명을 채워 줘요. 자료 내용이 AI(Anthropic)로 보내져요.',
-      aiFilled: 'AI가 채웠어요. 올리기 전에 확인하고 고쳐 주세요.', aiNeedSrc: '먼저 링크를 넣거나 파일을 골라 주세요', aiHeic: '이 사진 형식은 여기서 읽지 못해요. 칸을 직접 채워 주세요.',
-      aiNoPii: '학생 이름 같은 개인정보는 적지 마세요. 적은 글은 AI(Anthropic)로 보내져요.', aiLeft: n => `오늘 남은 횟수 ${n}번`,
-      aiRecLab: '어떤 수업을 준비하세요?', aiRecPh: '예: 다음 주 편의점 수업, 7세 초급 아이들, 말하기 위주', aiRecBtn: '자료 추천받기', aiRecBusy: 'AI가 자료실을 살펴보는 중…', aiRecNeed: '수업 내용을 적어 주세요', aiRecNone: '이 수업에 맞는 자료를 찾지 못했어요', aiToWs: '활동지 만들러 가기',
-      aiKind: '만들 것', aiKinds: { sheet: '활동지', read: '읽기 글', talk: '대화문', quiz: '퀴즈', vocab: '단어장' }, aiPages: '분량', aiPagesOpts: { 1: 'A4 1쪽', 2: 'A4 2쪽' }, aiWho: '학습자', aiWhos: { kid: '어린이', teen: '청소년', adult: '성인' },
-      aiExpr: '배운 표현', aiExprPh: '예: 이거 얼마예요? / ~ 주세요', aiWords: '쓸 수 있는 낱말', aiWordsPh: '예: 물, 빵, 우유, 과자', aiWordsHint: '적으면 이 낱말로만 만들어요. 비우면 레벨에 맞는 쉬운 낱말을 써요.',
-      aiWsBtn: '초안 만들기', aiWsBusy: p => `AI가 초안을 쓰는 중… ${p === '2' ? '40' : '20'}초쯤 걸려요`, aiWsNote: 'AI 초안이에요. 틀린 곳이 없는지 읽고 고친 뒤 올려 주세요.', aiWsNew: '처음부터', aiWsRedo: '다시 만들기',
-      aiWsGuide: '안내', aiWsGuideFr: '안내 (프랑스어)', aiWsPassage: '본문', aiWsItem: n => `문항 ${n}`, aiWsQ: '문항', aiWsFr: '프랑스어 안내', aiWsChoices: '보기 (/로 나눠요)', aiWsAnswer: '정답', aiWsDel: '빼기',
-      aiWsSave: '자료실에 올리기', aiWsNeed: '제목과 문항을 확인해 주세요',
-      aiWsDrawing: '문서를 그리는 중…', aiWsEditBtn: '고치기', aiWsPdf: 'PDF로 저장', aiWsPdfBusy: 'PDF 만드는 중…', aiWsPdfDone: 'PDF를 저장했어요', aiWsPdfErr: '문서를 만들지 못했어요. 다시 해 주세요',
-      aiWsEditNote: '다 고친 뒤 아래 단추를 누르면 문서에 바로 반영돼요.', aiWsDone: '다 고쳤어요', aiWsUpHint: '올리면 이 PDF가 자료실에 바로 공개돼요.', aiWsAnsHint: '마지막 쪽 정답도 함께 공개돼요.', aiWsPage: (i, n) => `${i}쪽 / ${n}쪽`,
-      aiWsOver: (want, got) => `글이 많아 A4 ${want}쪽에 다 들어가지 않고 ${got}쪽으로 나왔어요. 줄이려면 '고치기'에서 글이나 문항을 빼 주세요.`,
-      aiErr: { ai_off: 'AI 도우미가 지금 꺼져 있어요', ai_empty: '이번 달 AI 크레딧을 다 썼어요. 다음 달에 다시 쓸 수 있어요', ai_limit: '오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요', ai_busy: 'AI가 바빠요. 잠시 뒤 다시 해 주세요',
-        ai_refused: 'AI가 이 내용은 처리하지 않았어요. 내용을 바꿔 다시 해 주세요', ai_cut: '내용이 길어 끝까지 만들지 못했어요. 개수를 줄여 주세요', ai_unread: '이 링크는 읽지 못했어요. 제목을 먼저 적고 다시 눌러 주세요',
-        ai_big: `파일이 커서 AI가 읽지 못해요. ${AI_FILE_MAX_MB}MB까지예요`, ai_fail: 'AI가 제대로 답하지 못했어요. 다시 해 주세요', file_type: '이 파일 형식은 AI가 읽지 못해요', file_empty: '파일을 읽지 못했어요. 다시 골라 주세요', missing: '빠진 칸이 있어요', too_many: '시도가 너무 많아요. 10분 뒤 다시 해 보세요.' },
+      aiNoPii: '학생 이름 같은 개인정보는 적지 마세요. 적은 글은 AI(Anthropic)로 보내져요.',   // 놀이 만들기 화면 안내(AI 도우미 글은 2026-11-27 뺌)
       teacherName: n => /선생$/.test(n) ? n + '님' : n + ' 선생님'
     },
     fr: {
@@ -969,22 +970,7 @@
       mineTip: 'Pour modifier : supprimez puis ajoutez à nouveau', total: n => `${n} ressource${n > 1 ? 's' : ''}`, updated: 'mis à jour', loading: 'Chargement…',
       mockNote: 'Données d’exemple · vos ajouts restent sur cet appareil',
       fDescFr: 'Description en français', phDescFr: 'ex. Répéter en regardant les images',
-      aiTitle: 'Assistant IA', aiEntrySub: 'Suggestions · Créer une fiche', aiTabRec: 'Suggestions', aiTabWs: 'Créer une fiche', aiOff: 'L’assistant IA est désactivé pour le moment',
-      aiFillBtn: 'Remplir avec l’IA', aiFillBusy: 'L’IA lit la ressource…', aiFillHint: 'Après avoir collé un lien ou choisi un fichier, l’IA propose le titre, le type, le niveau et la description. Le contenu est envoyé à l’IA (Anthropic).',
-      aiFilled: 'Rempli par l’IA. Vérifiez et corrigez avant d’ajouter.', aiNeedSrc: 'Collez d’abord un lien ou choisissez un fichier', aiHeic: 'Ce format de photo n’est pas lisible ici. Remplissez les champs vous-même.',
-      aiNoPii: 'N’écrivez aucune donnée personnelle (nom d’un élève…). Votre texte est envoyé à l’IA (Anthropic).', aiLeft: n => `Reste aujourd’hui : ${n}`,
-      aiRecLab: 'Quel cours préparez-vous ?', aiRecPh: 'ex. Cours sur la supérette, enfants de 7 ans débutants, à l’oral', aiRecBtn: 'Obtenir des suggestions', aiRecBusy: 'L’IA parcourt la bibliothèque…', aiRecNeed: 'Décrivez votre cours', aiRecNone: 'Aucune ressource adaptée trouvée', aiToWs: 'Créer une fiche',
-      aiKind: 'À créer', aiKinds: { sheet: 'Fiche', read: 'Texte', talk: 'Dialogue', quiz: 'Quiz', vocab: 'Lexique' }, aiPages: 'Longueur', aiPagesOpts: { 1: 'A4, 1 page', 2: 'A4, 2 pages' }, aiWho: 'Apprenants', aiWhos: { kid: 'Enfants', teen: 'Ados', adult: 'Adultes' },
-      aiExpr: 'Expressions apprises', aiExprPh: 'ex. 이거 얼마예요? / ~ 주세요', aiWords: 'Mots autorisés', aiWordsPh: 'ex. 물, 빵, 우유, 과자', aiWordsHint: 'Si vous en indiquez, seuls ces mots seront utilisés. Sinon, des mots simples adaptés au niveau.',
-      aiWsBtn: 'Créer l’ébauche', aiWsBusy: p => `L’IA rédige l’ébauche… environ ${p === '2' ? '40' : '20'} secondes`, aiWsNote: 'Ébauche de l’IA. Relisez et corrigez avant d’ajouter.', aiWsNew: 'Recommencer', aiWsRedo: 'Refaire',
-      aiWsGuide: 'Consigne', aiWsGuideFr: 'Consigne (français)', aiWsPassage: 'Texte', aiWsItem: n => `Question ${n}`, aiWsQ: 'Question', aiWsFr: 'Aide en français', aiWsChoices: 'Choix (séparés par /)', aiWsAnswer: 'Réponse', aiWsDel: 'Retirer',
-      aiWsSave: 'Ajouter à la bibliothèque', aiWsNeed: 'Vérifiez le titre et les questions',
-      aiWsDrawing: 'Préparation du document…', aiWsEditBtn: 'Modifier', aiWsPdf: 'Enregistrer en PDF', aiWsPdfBusy: 'Création du PDF…', aiWsPdfDone: 'PDF enregistré', aiWsPdfErr: 'Document impossible à créer. Réessayez',
-      aiWsEditNote: 'Après vos corrections, touchez le bouton ci-dessous pour mettre à jour le document.', aiWsDone: 'Terminer', aiWsUpHint: 'Une fois ajouté, ce PDF est aussitôt public dans la bibliothèque.', aiWsAnsHint: 'Le corrigé en dernière page aussi.', aiWsPage: (i, n) => `Page ${i} / ${n}`,
-      aiWsOver: (want, got) => `Trop de contenu pour ${want === 1 ? '1 page A4' : want + ' pages A4'} : le document fait ${got} pages. Pour réduire, retirez du texte ou des questions dans « Modifier ».`,
-      aiErr: { ai_off: 'L’assistant IA est désactivé pour le moment', ai_empty: 'Crédits IA épuisés ce mois-ci. Réessayez le mois prochain', ai_limit: 'Limite du jour atteinte. Réessayez demain', ai_busy: 'L’IA est occupée. Réessayez dans un instant',
-        ai_refused: 'L’IA n’a pas traité ce contenu. Modifiez-le et réessayez', ai_cut: 'Trop long pour être terminé. Réduisez le nombre', ai_unread: 'Lien illisible. Écrivez d’abord un titre, puis réessayez',
-        ai_big: `Fichier trop lourd pour l’IA : ${AI_FILE_MAX_MB} Mo maximum`, ai_fail: 'L’IA n’a pas bien répondu. Réessayez', file_type: 'L’IA ne peut pas lire ce format', file_empty: 'Lecture du fichier impossible. Choisissez-le à nouveau', missing: 'Il manque un champ', too_many: 'Trop d’essais. Réessayez dans 10 minutes.' },
+      aiNoPii: 'N’écrivez aucune donnée personnelle (nom d’un élève…). Votre texte est envoyé à l’IA (Anthropic).',   // 놀이 만들기 화면 안내(AI 도우미 글은 2026-11-27 뺌)
       teacherName: n => n
     }
   };
@@ -1067,22 +1053,7 @@
     mockNote: 'Sample data · what you add stays on this device only',
     // AI 도우미(선생님만, 11-19 영어). AI가 쓰는 글의 언어는 서버가 정한다(영어 화면이면 지금은 한국어로 답함)
     fDescFr: 'Description in French', phDescFr: 'e.g. Répéter en regardant les images',
-    aiTitle: 'AI helper', aiEntrySub: 'Suggestions · Make a worksheet', aiTabRec: 'Suggestions', aiTabWs: 'Make a worksheet', aiOff: 'The AI helper is turned off right now',
-    aiFillBtn: 'Fill in with AI', aiFillBusy: 'AI is reading the resource…', aiFillHint: 'After you paste a link or choose a file, tap this and AI fills in the title, type, level and description. The resource content is sent to AI (Anthropic).',
-    aiFilled: 'AI filled it in. Please check and fix it before adding.', aiNeedSrc: 'Paste a link or choose a file first', aiHeic: 'This photo format can’t be read here. Please fill in the fields yourself.',
-    aiNoPii: 'Don’t write personal information like students’ names. What you write is sent to AI (Anthropic).', aiLeft: n => `${n} left today`,
-    aiRecLab: 'What lesson are you preparing?', aiRecPh: 'e.g. Next week’s corner shop lesson, beginner 7-year-olds, mostly speaking', aiRecBtn: 'Get suggestions', aiRecBusy: 'AI is looking through the library…', aiRecNeed: 'Please describe your lesson', aiRecNone: 'No matching resources found for this lesson', aiToWs: 'Make a worksheet',
-    aiKind: 'What to make', aiKinds: { sheet: 'Worksheet', read: 'Reading text', talk: 'Dialogue', quiz: 'Quiz', vocab: 'Word list' }, aiPages: 'Length', aiPagesOpts: { 1: 'A4, 1 page', 2: 'A4, 2 pages' }, aiWho: 'Learners', aiWhos: { kid: 'Children', teen: 'Teens', adult: 'Adults' },
-    aiExpr: 'Phrases learned', aiExprPh: 'e.g. 이거 얼마예요? / ~ 주세요', aiWords: 'Words to use', aiWordsPh: 'e.g. 물, 빵, 우유, 과자', aiWordsHint: 'If you list words, only those are used. If empty, easy words for the level are used.',
-    aiWsBtn: 'Make a draft', aiWsBusy: p => `AI is writing the draft… about ${p === '2' ? '40' : '20'} seconds`, aiWsNote: 'This is an AI draft. Please read it and fix any mistakes before adding.', aiWsNew: 'Start over', aiWsRedo: 'Make again',
-    aiWsGuide: 'Instructions', aiWsGuideFr: 'Instructions (French)', aiWsPassage: 'Text', aiWsItem: n => `Question ${n}`, aiWsQ: 'Question', aiWsFr: 'Help in French', aiWsChoices: 'Choices (separate with /)', aiWsAnswer: 'Answer', aiWsDel: 'Remove',
-    aiWsSave: 'Add to the library', aiWsNeed: 'Please check the title and questions',
-    aiWsDrawing: 'Drawing the document…', aiWsEditBtn: 'Edit', aiWsPdf: 'Save as PDF', aiWsPdfBusy: 'Making the PDF…', aiWsPdfDone: 'PDF saved', aiWsPdfErr: 'Could not make the document. Please try again',
-    aiWsEditNote: 'When you finish editing, tap the button below to update the document.', aiWsDone: 'Done', aiWsUpHint: 'Once added, this PDF is public in the library right away.', aiWsAnsHint: 'The answer key on the last page is public too.', aiWsPage: (i, n) => `Page ${i} / ${n}`,
-    aiWsOver: (want, got) => `Too much text for ${want === 1 ? '1 A4 page' : want + ' A4 pages'}: it came out as ${got} pages. To shorten it, remove some text or questions in "Edit".`,
-    aiErr: { ai_off: 'The AI helper is turned off right now', ai_empty: 'This month’s AI credit is used up. You can use it again next month', ai_limit: 'You’ve used all of today’s tries. Please try again tomorrow', ai_busy: 'AI is busy. Please try again in a moment',
-      ai_refused: 'AI didn’t handle this content. Please change it and try again', ai_cut: 'Too long to finish. Please make it shorter', ai_unread: 'This link couldn’t be read. Write a title first, then tap again',
-      ai_big: `The file is too big for AI: up to ${AI_FILE_MAX_MB} MB`, ai_fail: 'AI didn’t answer properly. Please try again', file_type: 'AI can’t read this file type', file_empty: 'Could not read the file. Please choose it again', missing: 'Something is missing', too_many: 'Too many tries. Please try again in 10 minutes.' },
+    aiNoPii: 'Don’t write personal information like students’ names. What you write is sent to AI (Anthropic).',   // 놀이 만들기 화면 안내(AI 도우미 글은 2026-11-27 뺌)
     teacherName: n => n
   });
 
@@ -1091,9 +1062,59 @@
   // 영어 이름: 자료실 소주제 26 · 대주제(서버 설정에는 프랑스어만 있어 여기에 둠). 없는 이름은 한국어 그대로(관리자가 새 소주제를 만들면 여기에 더한다)
   const TOPIC_EN = { '처음 만남': 'Meeting someone new', '하나네 집': 'At Hana’s house', '카페': 'Café', '식당': 'Restaurant', '분식집': 'Snack bar', '편의점': 'Corner shop',
     '시장': 'Market', '옷가게': 'Clothes shop', '길 묻기': 'Asking the way', '지하철': 'Subway', '택시': 'Taxi', '약국': 'Pharmacy', '호텔': 'Hotel', '장보기': 'Grocery shopping',
-    '여행': 'Travel', '시간': 'Time and dates', '색깔': 'Colors', '교실 규칙': 'Classroom rules', '초대': 'Invitations', '자음·모음': 'Consonants and vowels', '낱말': 'Vocabulary',
-    '문법': 'Grammar', '읽기': 'Reading', '말하기': 'Speaking', '한자': 'Hanja (Chinese characters)', '수업 계획': 'Lesson planning' };
-  const GROUP_EN = { '만남': 'Meeting people', '음식': 'Food', '쇼핑': 'Shopping', '교통': 'Getting around', '생활': 'Daily life', '기초': 'Basics', '일상': 'Everyday', '기타': 'Other' };
+    '여행': 'Travel', '시간': 'Time and dates', '색깔': 'Colors', '교실 규칙': 'Classroom rules', '초대': 'Invitations' };
+  // 상황 묶음(대주제) 영어 이름(2026-11-27 새 분류, migrate/20261127-tags-fill.sql)
+  const GROUP_EN = { '인사·소개': 'Greetings', '집·가족': 'Home · family', '음식·주문': 'Food · ordering', '가게·쇼핑': 'Shops · shopping', '길·교통': 'Getting around',
+    '몸·건강': 'Body · health', '여행·숙소': 'Travel · hotel', '학교·교실': 'School · class', '약속·초대': 'Plans · invitations', '때·수·색깔': 'Time · numbers · colors', '기타': 'Other' };
+  // 찾기 · 놀이 만들기 화면 글(2026-11-27). 영어 · 프랑스어는 사람 확인 전
+  const MKT = {
+    ko: { find: '조건으로 찾기', findDs: '상황 · 배울 것 · 수준 · 꼴', fScene: '상황', fSkill: '배울 것', fLevel: '수준', fType: '자료 꼴', fForT: '선생님용 자료', fNoScene: '상황 없음',
+      fAny: '모두', fKw: '낱말', fKwHint: '찾을 때 쓰는 말, 띄어 써요', fKwPh: '예: 얼마예요 숫자', fSkillHint: '하나 이상', fSceneHint: '없으면 비워 둬요', fClear: '조건 지우기',
+      bySkill: '배울 것으로 찾기', found: n => `${n}개`, forT: '선생님용', needSkill: '배울 것을 하나 이상 골라 주세요',
+      make: '놀이 만들기', makeDs: m => `이번 달 ${m}번 남음`, makeOff: '놀이 만들기를 쓸 수 없어요',
+      qAge: '학습자', qLevel: '한국어 수준', qScene: '상황', qSkill: '배울 것', qGoal: '꼭 넣을 표현 · 낱말', qGoalPh: '예: 이거 얼마예요? / 사과, 바나나, 우유', qMin: '시간',
+      qPlace: '어디서', qGroup: '누구랑', qMean: '뜻을 쓸 말', qTpl: '놀이 틀', qTplAuto: 'AI에게 맡기기', qMore: '더 알려 줄 것', qMorePh: '예: 처음 한글을 배우는 아이 8명, 소리 내어 말하기를 많이', optional: '고르지 않아도 돼요',
+      ages: { kid4: '4~6살', kid7: '7~9살', kid10: '10~12살', teen: '청소년', adult: '어른' },
+      places: { class: '교실 큰 화면', each: '저마다 기기', online: '온라인 수업' }, groups: { solo: '혼자', pair: '짝', team: '모둠', all: '반 전체' }, means: { fr: '프랑스어', en: '영어' },
+      minutes: m => `${m}분`, go: '만들기', busy: '만드는 중이에요 · 30초쯤 걸려요', left: n => `이번 달 ${n}번 남음`, again: '다시 만들기', edit: '글 고치기', editDone: '고치기 끝',
+      why: '고른 까닭', save: '자료실에 올리기', saved: '자료실에 올렸어요', preview: '미리 보기', mTitle: '제목', mDesc: '설명', newAsk: '처음부터',
+      tpl: { flash: '낱말 카드', match: '짝 맞추기', quiz: '고르기 퀴즈', listen: '듣고 고르기', blank: '빈칸 채우기', order: '문장 만들기', ox: '맞아요 틀려요', dialog: '대화 순서 맞추기', sort: '나누기', wheel: '말하기 돌림판', role: '역할극 카드', bingo: '빙고' },
+      fld: { ko: '한국어', t: '뜻', choices: '보기(쉼표로)', answer: '답', ok: '맞는 문장', who: '누가', group: '묶음' }, item: n => `${n}번`,
+      err: { make_limit: '이번 달 내 횟수를 다 썼어요. 다음 달 1일에 다시 채워져요', make_all_limit: '이번 달 사이트 전체 횟수를 다 썼어요. 휴먼쌤께 알려 주세요', ai_off: '놀이 만들기를 쓸 수 없어요',
+        ai_busy: 'AI가 바빠요. 조금 뒤에 다시 해 주세요', ai_empty: '이번 달 AI 크레딧을 다 썼어요', ai_refused: '이 내용으로는 만들 수 없어요. 글을 바꿔 주세요', ai_cut: '너무 길어요. 조건을 줄여 주세요',
+        ai_fail: '만들지 못했어요. 다시 해 주세요', missing: '학습자 · 수준 · 배울 것을 골라 주세요', bad_game: '고친 글에 빈 칸이 많아요. 다시 봐 주세요', bad_topic: '상황을 다시 골라 주세요' },
+      admMake: '놀이 만들기 횟수(한 달)', admMakeHint: '선생님 한 명과 사이트 전체의 한 달 횟수예요. 매달 1일(파리 날짜)에 다시 채워져요.', admMakeT: '선생님 한 명', admMakeAll: '사이트 전체',
+      admMakeNow: (n, usd) => `이번 달 ${n}번 · 약 ${usd}달러(어림)`, admMakeOff: 'AI 열쇠가 없어 꺼져 있어요' },
+    fr: { find: 'Chercher', findDs: 'Situation · compétence · niveau · type', fScene: 'Situation', fSkill: 'Compétence', fLevel: 'Niveau', fType: 'Type', fForT: 'Pour l’enseignant', fNoScene: 'Sans situation',
+      fAny: 'Tout', fKw: 'Mots-clés', fKwHint: 'Mots pour la recherche, séparés par des espaces', fKwPh: 'ex. 얼마예요 nombres', fSkillHint: 'au moins une', fSceneHint: 'laisser vide si aucune', fClear: 'Effacer',
+      bySkill: 'Par compétence', found: n => `${n}`, forT: 'Enseignant', needSkill: 'Choisissez au moins une compétence',
+      make: 'Créer un jeu', makeDs: m => `${m} restants ce mois-ci`, makeOff: 'Création indisponible',
+      qAge: 'Élèves', qLevel: 'Niveau de coréen', qScene: 'Situation', qSkill: 'Compétence', qGoal: 'Expressions · mots à inclure', qGoalPh: 'ex. 이거 얼마예요? / 사과, 바나나', qMin: 'Durée',
+      qPlace: 'Où', qGroup: 'Avec qui', qMean: 'Langue des traductions', qTpl: 'Type de jeu', qTplAuto: 'Laisser l’IA choisir', qMore: 'Autres précisions', qMorePh: 'ex. 8 enfants débutants, beaucoup d’oral', optional: 'facultatif',
+      ages: { kid4: '4-6 ans', kid7: '7-9 ans', kid10: '10-12 ans', teen: 'Ados', adult: 'Adultes' },
+      places: { class: 'Grand écran', each: 'Chacun son appareil', online: 'Cours en ligne' }, groups: { solo: 'Seul', pair: 'En binôme', team: 'En groupe', all: 'Toute la classe' }, means: { fr: 'Français', en: 'Anglais' },
+      minutes: m => `${m} min`, go: 'Créer', busy: 'Création en cours · environ 30 s', left: n => `${n} restants ce mois-ci`, again: 'Recréer', edit: 'Modifier le texte', editDone: 'Terminer',
+      why: 'Pourquoi ce jeu', save: 'Publier', saved: 'Publié', preview: 'Aperçu', mTitle: 'Titre', mDesc: 'Description', newAsk: 'Recommencer',
+      tpl: { flash: 'Cartes-mots', match: 'Memory', quiz: 'Quiz', listen: 'Écouter et choisir', blank: 'Texte à trous', order: 'Remettre en ordre', ox: 'Vrai ou faux', dialog: 'Ordre du dialogue', sort: 'Classer', wheel: 'Roue à parler', role: 'Jeu de rôle', bingo: 'Bingo' },
+      fld: { ko: 'Coréen', t: 'Sens', choices: 'Choix (virgules)', answer: 'Réponse', ok: 'Phrase juste', who: 'Qui', group: 'Groupe' }, item: n => `n° ${n}`,
+      err: { make_limit: 'Vous avez utilisé tous vos essais ce mois-ci', make_all_limit: 'Le site a atteint la limite du mois', ai_off: 'Création indisponible', ai_busy: 'L’IA est occupée, réessayez',
+        ai_empty: 'Crédits IA épuisés ce mois-ci', ai_refused: 'Impossible avec ce contenu', ai_cut: 'Trop long, simplifiez', ai_fail: 'Échec, réessayez', missing: 'Choisissez élèves, niveau et compétence', bad_game: 'Trop de cases vides', bad_topic: 'Choisissez à nouveau la situation' } },
+    en: { find: 'Search', findDs: 'Situation · skill · level · type', fScene: 'Situation', fSkill: 'Skill', fLevel: 'Level', fType: 'Type', fForT: 'For teachers', fNoScene: 'No situation',
+      fAny: 'All', fKw: 'Keywords', fKwHint: 'Words for search, separated by spaces', fKwPh: 'e.g. 얼마예요 numbers', fSkillHint: 'at least one', fSceneHint: 'leave empty if none', fClear: 'Clear',
+      bySkill: 'By skill', found: n => `${n}`, forT: 'Teacher', needSkill: 'Choose at least one skill',
+      make: 'Make a game', makeDs: m => `${m} left this month`, makeOff: 'Game maker unavailable',
+      qAge: 'Learners', qLevel: 'Korean level', qScene: 'Situation', qSkill: 'Skill', qGoal: 'Expressions · words to include', qGoalPh: 'e.g. 이거 얼마예요? / 사과, 바나나', qMin: 'Time',
+      qPlace: 'Where', qGroup: 'With whom', qMean: 'Translation language', qTpl: 'Game type', qTplAuto: 'Let AI choose', qMore: 'Anything else', qMorePh: 'e.g. 8 beginner children, lots of speaking', optional: 'optional',
+      ages: { kid4: '4-6', kid7: '7-9', kid10: '10-12', teen: 'Teens', adult: 'Adults' },
+      places: { class: 'Big screen', each: 'Own devices', online: 'Online class' }, groups: { solo: 'Alone', pair: 'Pairs', team: 'Groups', all: 'Whole class' }, means: { fr: 'French', en: 'English' },
+      minutes: m => `${m} min`, go: 'Make', busy: 'Making · about 30 s', left: n => `${n} left this month`, again: 'Make again', edit: 'Edit text', editDone: 'Done',
+      why: 'Why this game', save: 'Publish', saved: 'Published', preview: 'Preview', mTitle: 'Title', mDesc: 'Description', newAsk: 'Start over',
+      tpl: { flash: 'Word cards', match: 'Memory', quiz: 'Quiz', listen: 'Listen and choose', blank: 'Fill the gap', order: 'Make a sentence', ox: 'True or false', dialog: 'Dialogue order', sort: 'Sort', wheel: 'Speaking wheel', role: 'Role cards', bingo: 'Bingo' },
+      fld: { ko: 'Korean', t: 'Meaning', choices: 'Choices (commas)', answer: 'Answer', ok: 'Correct sentence', who: 'Who', group: 'Group' }, item: n => `#${n}`,
+      err: { make_limit: 'You have used all your tries this month', make_all_limit: 'The site reached this month’s limit', ai_off: 'Game maker unavailable', ai_busy: 'AI is busy, try again',
+        ai_empty: 'AI credits used up this month', ai_refused: 'Cannot make this content', ai_cut: 'Too long, simplify', ai_fail: 'Failed, try again', missing: 'Choose learners, level and skill', bad_game: 'Too many empty fields', bad_topic: 'Choose the situation again' } }
+  };
+  const mt = k => { const L = MKT[lang] || MKT.ko; return L[k] !== undefined ? L[k] : MKT.ko[k]; };
   let data = { settings: {}, topics: [], groups: [], materials: [], groupFr: {}, updatedAt: '' };
   let teacher = loadTeacher();
   let loadError = false;
@@ -1128,11 +1149,13 @@
       level: normLevel(m.level), title: String(m.title || '').trim(), type: String(m.type || '기타').trim() || '기타',
       url: String(m.url || '').trim(), desc: String(m.desc || '').trim(), descFr: String(m.desc_fr || '').trim(), minutes: Number(m.minutes) || 0,
       school: String(m.school || '').trim(), by: String(m.by || '').trim(), date: String(m.date || '').trim(),
-      pub: !(String(m.pub || '').trim().toUpperCase() === 'N')
+      pub: !(String(m.pub || '').trim().toUpperCase() === 'N'),
+      skills: (Array.isArray(m.skills) ? m.skills : String(m.skills || '').split(',')).map(s => String(s).trim()).filter(Boolean), kw: String(m.kw || '').trim(), forT: !!m.forT
     };
   }
   function prepare(raw) {
-    const mats = (raw.materials || []).map(normMaterial).filter(m => m.pub && m.title && m.topic && m.level && m.url);
+    // 상황(소주제)이 없는 자료도 싣는다(2026-11-27 — 배울 것만 있는 자료). 소주제 카드에는 상황이 있는 자료만 센다
+    const mats = (raw.materials || []).map(normMaterial).filter(m => m.pub && m.title && m.level && m.url);
     const meta = {};
     (raw.topics || []).forEach((tp, i) => {
       const n = String(tp.topic || '').trim();
@@ -1142,6 +1165,7 @@
     const seen = new Map();
     Object.keys(meta).forEach(n => seen.set(n, { name: n, fr: meta[n].fr, group: meta[n].group, order: meta[n].order, icon: meta[n].icon, qid: meta[n].qid, counts: {} }));
     mats.forEach((m, i) => {
+      if (!m.topic) return;
       if (!seen.has(m.topic)) seen.set(m.topic, { name: m.topic, fr: '', group: m.group, order: 5000 + i, icon: '', qid: 0, counts: {} });
       const tp = seen.get(m.topic); if (!tp.group) tp.group = m.group; tp.counts[m.level] = (tp.counts[m.level] || 0) + 1;
     });
@@ -1275,10 +1299,12 @@
     const by = withTopic || m.school === '휴먼쌤' ? '' : m.by;
     const school = withTopic ? '' : m.school.replace(/\s*한글학교$/, '');
     const meta = withTopic === 'mine' ? t('lvDate')(m.level, m.date)
-      : [withTopic ? `${m.topic} · ${m.level}` : '', m.minutes ? m.minutes + t('min') : '', school, by].filter(Boolean).join(' · ');
+      : [withTopic ? [m.topic, m.level].filter(Boolean).join(' · ') : '', m.minutes ? m.minutes + t('min') : '', school, by].filter(Boolean).join(' · ');
     const ds = (lang === 'fr' && m.descFr) || m.desc;   // 프랑스어 화면은 프랑스어 설명이 있으면 그것을(2026-11-05)
+    // 배울 것 · 선생님용 꼬리표(2026-11-27)
+    const tags = (m.skills || []).map(s => `<i>${esc(skillName(s))}</i>`).join('') + (m.forT ? `<i class="ft">${esc(mt('forT'))}</i>` : '');
     return `<span class="tic"><span class="ti" style="background:${bg}">${emo}</span>${m.type ? `<span class="ty">${esc(m.type)}</span>` : ''}</span>`
-      + `<span class="tx"><span class="tt">${esc(m.title)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ''}${ds ? `<span class="ds">${esc(ds)}</span>` : ''}</span>`;
+      + `<span class="tx"><span class="tt">${esc(m.title)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ''}${ds ? `<span class="ds">${esc(ds)}</span>` : ''}${tags ? `<span class="sk">${tags}</span>` : ''}</span>`;
   }
   const goBtn = m => `<span class="go k-${esc(m.level)}">${ICON.out}</span>`;
 
@@ -1346,7 +1372,17 @@
     const chips = groups.length > 1 ? `<div class="chips">${[{ name: '' }].concat(groups).map(g => `<button type="button" class="chip${g.name === sel ? ' on' : ''}" data-group="${esc(g.name)}">${esc(g.name ? gName(g.name) : t('all'))}</button>`).join('')}</div>` : '';
     const search = data.materials.length ? `<label class="srch lib">${ICON.search}<input id="libQ" type="search" enterkeyhint="search" placeholder="${esc(t('libSearch'))}" value="${esc(libQ)}" aria-label="${esc(t('libSearch'))}">`
       + `<button type="button" class="sx" data-libqx aria-label="${esc(t('clearQ'))}"${libQ ? '' : ' hidden'}>✕</button></label>` : '';
-    return barHome() + `<div class="pad">${hero}${notice}${hways()}${newRow()}${search}${chips}<div id="libBody">${libBody(shown)}</div>${footLine()}</div>`;
+    return barHome() + `<div class="pad">${hero}${notice}${hways()}${newRow()}${search}${findEntry()}${chips}<div id="libBody">${libBody(shown)}</div>${skillRow()}${footLine()}</div>`;
+  }
+  // 조건으로 찾기 입구 · 배울 것 줄(2026-11-27 휴먼쌤 "검색할때도 조건에 맞게 하면 찾을수있꼬")
+  function findEntry() {
+    return data.materials.length ? `<a class="mgentry findin" href="#/find">${ICON.search}<span class="tx"><b>${esc(mt('find'))}</b><small>${esc(mt('findDs'))}</small></span>${ICON.right}</a>` : '';
+  }
+  function skillRow() {
+    const n = k => data.materials.filter(m => m.skills.includes(k)).length;
+    const list = SKILLS.filter(s => n(s.key));
+    if (!list.length) return '';
+    return `<div class="sec"><h2>${esc(mt('bySkill'))}</h2></div><div class="skgrid">${list.map(s => `<button type="button" class="skcard" data-fskill="${esc(s.key)}"><span class="e">${esc(s.emo)}</span><b>${esc(skillName(s.key))}</b><small>${esc(t('nItems')(n(s.key)))}</small></button>`).join('')}</div>`;
   }
   // 자료실 글자 찾기(2026-10-25 휴먼쌤 "즐겨찾기 탭에 있는 검색창은 없애주고 대신 자료실에는 신규로 만들어줘").
   // 제목·주제(프랑스어 이름도)·설명·유형·묶음에서 찾고, 묶음 칩을 골라 두었으면 그 안에서. 글자가 없으면 주제 카드 그대로.
@@ -1355,7 +1391,7 @@
     const sel = data.groups.some(g => g.name === groupFilter) ? groupFilter : '';
     return data.materials.filter(m => {
       const tp = data.topics.find(x => x.name === m.topic);
-      return (!sel || groupOf(m) === sel) && [m.title, m.topic, tp && tp.fr, TOPIC_EN[m.topic], m.desc, m.descFr, m.type, groupOf(m)].join('').replace(/\s+/g, '').toLowerCase().includes(q);
+      return (!sel || groupOf(m) === sel) && [m.title, m.topic, tp && tp.fr, TOPIC_EN[m.topic], m.desc, m.descFr, m.type, groupOf(m), m.kw, m.skills.join(''), m.skills.map(skillName).join('')].join('').replace(/\s+/g, '').toLowerCase().includes(q);
     });
   }
   function libBody(shown) {
@@ -1566,18 +1602,18 @@
     const chips = groups.length > 1 ? `<div class="chips mchips">${[{ name: '', n: mine.length }].concat(groups).map(g =>
       `<button type="button" class="chip${g.name === mineGroup ? ' on' : ''}" data-mg="${esc(g.name)}">${esc(g.name ? gName(g.name) : t('all'))} <small>${g.n}</small></button>`).join('')}</div>` : '';
     const lvI = l => { const i = LEVEL_KEYS.indexOf(l); return i < 0 ? 9 : i; };
-    const secs = data.topics.map(tp => {
+    const secs = data.topics.concat(mineGroup ? [] : [{ name: '', group: '' }]).map(tp => {   // 맨 뒤 = 상황 없는 자료(2026-11-27)
       const list = mine.filter(m => m.topic === tp.name && (!mineGroup || gOf(m) === mineGroup))
         .sort((a, b) => lvI(a.level) - lvI(b.level) || String(b.date).localeCompare(String(a.date)));
       if (!list.length) return '';
-      return `<div class="mgh"><b>${esc(topicLabel(tp).big)}</b><span>${esc(gName(tp.group))} · ${esc(t('nItems')(list.length))}</span></div>`
+      return `<div class="mgh"><b>${esc(tp.name ? topicLabel(tp).big : mt('fNoScene'))}</b><span>${esc(tp.name ? gName(tp.group) + ' · ' : '')}${esc(t('nItems')(list.length))}</span></div>`
         + list.map(m => `<div class="item mine"><a href="${esc(m.url)}" target="_blank" rel="noopener">${matInner(m, 'mine')}</a><button type="button" class="hidebtn" data-del="${esc(m.id)}">${esc(t('del'))}</button></div>`).join('');
     }).join('');
     const items = mine.length ? chips + secs : `<div class="emptycard"><div class="e">📭</div>${esc(t('noMine'))}</div>`;
     return barSub(t('tabTeacher'), '', langToggle(true)) + `<div class="pad"><div class="minewrap">
       <div class="me"><span class="av">👩‍🏫</span><div class="nm"><b>${esc(t('teacherName')(teacher.name))}</b><span>${esc(teacher.school)}</span></div><button type="button" class="ghostbtn" data-logout>${esc(t('logout'))}</button></div>
       <a class="btn" href="#/upload">${ICON.plus}<span>${esc(t('upload'))}</span></a>
-      ${teacher.ai ? `<a class="mgentry" href="#/ai">${ICON.spark}<span class="tx"><b>${esc(t('aiTitle'))}</b><small>${esc(t('aiEntrySub'))}</small></span>${ICON.right}</a>` : ''}
+      ${teacher.make ? `<a class="mgentry mkentry" href="#/make">${ICON.spark}<span class="tx"><b>${esc(mt('make'))}</b><small>${esc(mt('makeDs')(teacher.make.left))}</small></span>${ICON.right}</a>` : ''}
       ${teacher.admin ? `<a class="mgentry" href="#/admin">${ICON.gear}<span class="tx"><b>${esc(AT.entry)}</b><small>${esc(AT.entrySub)}</small></span>${ICON.right}</a>` : ''}
       <div class="sec"><h2>${esc(t('myMats'))}</h2><span>${esc(t('nItems')(mine.length))}</span></div>${items}${mine.length ? `<p class="tip">${esc(t('mineTip'))}</p>` : ''}
       <div class="leavebox"><p class="policylinks">${policyLinks()}</p>${teacher.admin ? '' : `<p class="forgot">${esc(t('leaveHint'))}</p><button type="button" class="hidebtn" data-leave>${esc(t('leaveBtn'))}</button>`}</div></div></div>`;
@@ -1619,10 +1655,8 @@
       <div class="shtop"><h1>${esc(t('upload'))}</h1><a class="xbtn" href="${back}" aria-label="${esc(t('close'))}">${ICON.x}</a></div>
       <div class="who"><span class="av">👩‍🏫</span>${esc(t('teacherName')(teacher.name))}</div>
       <div class="f"><label class="lab" for="f-school">${esc(t('fSchool'))}</label><div class="inp sel"><select id="f-school" name="school"${teacher.school ? '' : ' class="empty"'}>${schoolOptions(teacher.school)}</select>${ICON.down}</div></div>
-      <div class="f cbx" data-cb="topic"><label class="lab" for="f-topic">${esc(t('fTopic'))}</label><div class="inp"><input id="f-topic" name="topic" placeholder="${esc(t('phTopic'))}" value="${esc(tp ? tp.name : '')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cbl-topic"><button type="button" class="tog" tabindex="-1" aria-label="${esc(t('cbOpen'))}">${ICON.down}</button></div>
-        <div class="cblist" id="cbl-topic" role="listbox" hidden></div></div>
-      <div class="f cbx" data-cb="group" id="groupField" hidden><label class="lab" for="f-group">${esc(t('fGroup'))} <small>${esc(t('fGroupHint'))}</small></label><div class="inp"><input id="f-group" name="group" placeholder="${esc(t('phGroup'))}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cbl-group"><button type="button" class="tog" tabindex="-1" aria-label="${esc(t('cbOpen'))}">${ICON.down}</button></div>
-        <div class="cblist" id="cbl-group" role="listbox" hidden></div></div>
+      <div class="f"><label class="lab" for="f-topic">${esc(mt('fScene'))} <small>${esc(mt('fSceneHint'))}</small></label><div class="inp sel"><select id="f-topic" name="topic">${sceneOptions(tp ? tp.name : '')}</select>${ICON.down}</div></div>
+      <div class="f"><span class="lab">${esc(mt('fSkill'))} <small>${esc(mt('fSkillHint'))}</small></span>${skillChecks([])}</div>
       <div class="f"><span class="lab">${esc(t('fLevel'))}</span><div class="seg3">${LEVEL_KEYS.map(k => `<label class="k-${k}"><input type="radio" name="level" value="${k}"${k === preLevel ? ' checked' : ''}><span>${k}<small>${esc(levelDesc(k))}</small></span></label>`).join('')}</div></div>
       <div class="f"><label class="lab" for="f-title">${esc(t('fTitle'))}</label><div class="inp"><input id="f-title" name="title" maxlength="60" placeholder="${esc(t('phTitle'))}"></div></div>
       <div class="f"><span class="lab">${esc(t('fType'))}</span><div class="tchips">${TYPES.map((x, i) => `<label><input type="radio" name="type" value="${esc(x)}"${i === 0 ? ' checked' : ''}><span>${(TYPE_ICON[x] || TYPE_ICON['기타'])[0]} ${esc(x)}</span></label>`).join('')}</div></div>
@@ -1632,8 +1666,9 @@
           <span class="fi">${ICON.upfile}</span><span class="fn" id="fileName">${esc(t('pickFile'))}<small>${esc(t('fileWhat')(FILE_MAX_MB))}</small></span></label>
           <p class="lhint" id="fileHint" aria-live="polite"><span class="m">i</span><span>${esc(t('fileKeep'))}</span></p></div>
         <div id="srcLink"${upSrc === 'link' ? '' : ' hidden'}><div class="inp"><input id="f-url" name="url" type="url" inputmode="url" placeholder="https://" aria-label="${esc(t('fUrl'))}"><button type="button" class="paste" data-paste>${esc(t('paste'))}</button></div>
-          <p class="lhint" id="urlHint" aria-live="polite">${linkHint(linkCheck(''))}</p><p class="lhint warn" id="dupHint" aria-live="polite" hidden></p></div>
-        ${teacher.ai ? `<button type="button" class="aibtn" id="aiFill">${ICON.spark}<span>${esc(t('aiFillBtn'))}</span></button><p class="lhint" id="aiHint" aria-live="polite"><span class="m">i</span><span>${esc(t('aiFillHint'))}</span></p>` : ''}</div>
+          <p class="lhint" id="urlHint" aria-live="polite">${linkHint(linkCheck(''))}</p><p class="lhint warn" id="dupHint" aria-live="polite" hidden></p></div></div>
+      <div class="f"><label class="lab" for="f-kw">${esc(mt('fKw'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-kw" name="kw" maxlength="80" placeholder="${esc(mt('fKwPh'))}"></div><p class="lhint">${esc(mt('fKwHint'))}</p></div>
+      <label class="agree"><input type="checkbox" name="forT"><span>${esc(mt('fForT'))}</span></label>
       <div class="f"><label class="lab" for="f-desc">${esc(t('fDesc'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-desc" name="desc" maxlength="80" placeholder="${esc(t('phDesc'))}"></div></div>
       <div class="f"><label class="lab" for="f-descfr">${esc(t('fDescFr'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-descfr" name="desc_fr" maxlength="120" placeholder="${esc(t('phDescFr'))}"></div></div>
       <div class="f pvf"><span class="lab">${esc(t('previewCap'))}</span><div id="upPreview"></div></div>
@@ -1726,7 +1761,7 @@
   // 아래 탭: 자료실 · 하나랑 · 즐겨찾기 · 선생님 · 한글월드(2026-11-13 휴먼쌤 "한글월드 탭은 맨 오른쪽, '선생님' 오른쪽으로" · 11-17 큰 집 1단계로 '하나랑'을 자료실 옆에)
   // (2026-10-24 휴먼쌤 "이 QR탭을 없애고 ... '홈' 탭은 '자료실' 탭으로 ... 'QR탭'을 '즐겨찾기'로")
   function renderTabs(page) {
-    const tc = ['login', 'join', 'mine', 'upload', 'admin', 'ai'].includes(page);
+    const tc = ['login', 'join', 'mine', 'upload', 'admin', 'make'].includes(page);
     const on = { fav: page === 'fav', tc, world: page === 'world', hana: page === 'hana', lib: !['fav', 'world', 'hana'].includes(page) && !tc };
     $('#tabbar').innerHTML = `<a class="sidelogo" href="#/" aria-label="${esc(t('tabHome'))}"><img src="icons/logo-h.svg" alt="${esc(appTitle())}"></a>
       <a class="tab${on.lib ? ' on' : ''}" href="#/">${ICON.shelf}<span>${esc(t('tabHome'))}</span></a>
@@ -1770,7 +1805,8 @@
       case 'mine': v.innerHTML = viewMine(); bindLogin(); break;
       case 'upload': v.innerHTML = viewUpload(parts[1] || '', normLevel(parts[2])); bindUpload(); bindLogin(); break;
       case 'report': v.innerHTML = viewReport(parts[1] || ''); bindReport(); title = t('rpTitle') + ' · ' + title; break;
-      case 'ai': v.innerHTML = viewAi(parts[1] || ''); bindAi(); bindLogin(); title = t('aiTitle') + ' · ' + title; break;
+      case 'find': v.innerHTML = viewFind(); title = mt('find') + ' · ' + title; break;
+      case 'make': v.innerHTML = viewMake(); bindMake(); bindLogin(); title = mt('make') + ' · ' + title; break;
       case 'admin':
         // 관리자 화면을 그리다 오류가 나면 빈 화면 대신 오류 글을 보여 준다(휴먼쌤 폰에서 무엇이 막혔는지 알 수 있게, 2026-10-31)
         try { v.innerHTML = viewAdmin(parts[1] || ''); bindAdmin(); }
@@ -1794,7 +1830,7 @@
       try {
         const r = await api.post({ action: 'login', code });
         if (r.ok) {
-          teacher = { code, name: r.teacher.name, school: r.teacher.school, favs: Array.isArray(r.favs) ? r.favs : [], admin: !!r.admin, mine: Array.isArray(r.mine) ? r.mine : undefined, terms: !!r.terms, ai: !!r.ai }; saveTeacher(teacher); toast(t('loggedIn'));
+          teacher = { code, name: r.teacher.name, school: r.teacher.school, favs: Array.isArray(r.favs) ? r.favs : [], admin: !!r.admin, mine: Array.isArray(r.mine) ? r.mine : undefined, terms: !!r.terms, make: r.make || null }; saveTeacher(teacher); toast(t('loggedIn'));
           const go = afterLogin || '#/mine'; afterLogin = '';
           if (location.hash === go) render(); else location.hash = go;
         } else err.textContent = r.error === 'too_many' ? t('tooMany') : t('badCode');
@@ -1821,7 +1857,7 @@
       try {
         const r = await api.post({ action: 'join', joinCode, name, school, agree: true });
         if (r.ok) {
-          teacher = { code: r.code, name: r.teacher.name, school: r.teacher.school, mine: MOCK ? undefined : [], terms: true, ai: !!r.ai }; saveTeacher(teacher);
+          teacher = { code: r.code, name: r.teacher.name, school: r.teacher.school, mine: MOCK ? undefined : [], terms: true }; saveTeacher(teacher); refreshTeacher();
           joined = { code: r.code, name: r.teacher.name, school: r.teacher.school }; render(); return;
         }
         err.textContent = { bad_join: t('badJoin'), join_closed: t('joinClosed'), dup_name: t('dupName'), too_many: t('tooMany'), missing: t('needName'), need_agree: t('needAgree') }[r.error] || t('netErr');
@@ -1883,18 +1919,23 @@
   function topicItems() {
     return data.groups.flatMap(g => g.topics.map(tp => { const L = topicLabel(tp), ic = topicIcon(tp); return { v: tp.name, label: L.big, sub: L.small, em: ic.v, emTxt: ic.txt, bg: tp.color, group: g.name }; }));
   }
+  // 상황 고르기(2026-11-27): 관리자가 만든 소주제만, 대주제로 묶어서. 맨 위 '상황 없음'. 교사는 새 소주제를 만들지 않는다
+  function sceneOptions(cur) {
+    return `<option value="">${esc(mt('fNoScene'))}</option>` + data.groups.map(g => `<optgroup label="${esc(gName(g.name))}">${g.topics.map(tp =>
+      `<option value="${esc(tp.name)}"${tp.name === cur ? ' selected' : ''}>${esc(topicLabel(tp).big)}</option>`).join('')}</optgroup>`).join('');
+  }
+  // 배울 것 고르기(여럿)
+  function skillChecks(cur, name) {
+    return `<div class="tchips skchips">${SKILLS.map(s => `<label><input type="checkbox" name="${name || 'skills'}" value="${esc(s.key)}"${cur.includes(s.key) ? ' checked' : ''}><span>${esc(s.emo)} ${esc(skillName(s.key))}</span></label>`).join('')}</div>`;
+  }
+  const checkedOf = (f, n) => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value);
 
   function bindUpload() {
     const f = $('#upForm'); if (!f) return;
     const el = n => f.elements[n];
-    f.querySelectorAll('.cbx').forEach(box => box.dataset.cb === 'topic'
-      ? bindCombo(box, topicItems(), s => t('cbNewTopic')(s))
-      : bindCombo(box, data.groups.map(g => ({ v: g.name, label: g.name, sub: t('nTopics')(g.topics.length) })), s => t('cbNewGroup')(s)));
-    const topicNames = data.topics.map(x => x.name);
-    const syncGroup = () => { const v = el('topic').value.trim(); $('#groupField').hidden = !v || topicNames.includes(v); };
     const pv = () => {
       const m = normMaterial({ title: el('title').value || t('phTitle'), type: el('type').value, minutes: 0, school: el('school').value, by: teacher ? teacher.name : '',
-        desc: el('desc').value, desc_fr: el('desc_fr').value, url: '#', topic: 'x', level: el('level').value || LEVEL_KEYS[0] }, 0);
+        desc: el('desc').value, desc_fr: el('desc_fr').value, url: '#', topic: 'x', level: el('level').value || LEVEL_KEYS[0], skills: checkedOf(f, 'skills'), forT: el('forT').checked }, 0);
       $('#upPreview').innerHTML = `<div class="item">${matInner(m)}${goBtn(m)}</div>`;
     };
     const syncLink = () => {
@@ -1902,7 +1943,7 @@
       const d = dupOf(el('url').value), dh = $('#dupHint');
       dh.hidden = !d; dh.innerHTML = d ? linkHint({ lv: 'warn', msg: t('dupLink')(d.title, d.topic + ' · ' + d.level) }) : '';
     };
-    const sync = () => { syncGroup(); syncLink(); el('school').classList.toggle('empty', !el('school').value); pv(); };
+    const sync = () => { syncLink(); el('school').classList.toggle('empty', !el('school').value); pv(); };
     // 파일 고르기: 크기·형식을 바로 알려 주고, 제목이 비어 있으면 파일 이름으로 채운다
     const fileOk = fl => !fl ? { lv: 'bad', msg: t('needFile') } : !fl.size ? { lv: 'bad', msg: t('fileReadErr') } : !FILE_EXT.includes(fileExt(fl.name)) ? { lv: 'bad', msg: t('fileBad') }
       : fl.size > FILE_MAX_MB * 1048576 ? { lv: 'bad', msg: t('fileBig')(FILE_MAX_MB) } : { lv: 'ok', msg: t(isHtmlName(fl.name) ? 'fileHtml' : 'fileKeep') };
@@ -1926,51 +1967,19 @@
     f.addEventListener('input', sync); f.addEventListener('change', sync); sync();
     const ps = f.querySelector('[data-paste]');
     if (ps) ps.onclick = async () => { try { const s = (await navigator.clipboard.readText()).trim(); if (s) { el('url').value = s; sync(); } else el('url').focus(); } catch (ex) { el('url').focus(); } };
-    // AI로 칸 채우기(2026-11-05): 선생님이 직접 건드린 칸은 덮어쓰지 않는다. 미리 정해져 온 소주제·레벨도 그대로 둔다
-    const touched = new Set();
-    if (el('topic').value) touched.add('topic');
-    if (el('level').value) touched.add('level');
-    const touch = e => { if (e.target && e.target.name) touched.add(e.target.name); };
-    f.addEventListener('input', touch); f.addEventListener('change', touch);
-    const ab = $('#aiFill');
-    if (ab) ab.onclick = async () => {
-      const h = $('#aiHint'), say = (lv, msg) => { h.className = 'lhint' + (lv ? ' ' + lv : ''); h.innerHTML = linkHint({ lv, msg }); };
-      const fl = upSrc === 'file' ? $('#f-file').files[0] : null, url = upSrc === 'link' ? el('url').value.trim() : '';
-      if (upSrc === 'file' ? !fl : (!url || linkCheck(url).lv === 'bad')) return say('bad', t('aiNeedSrc'));
-      const label = ab.querySelector('span'); ab.disabled = true; label.textContent = t('aiFillBusy');
-      try {
-        const body = { action: 'ai_fill', code: teacher.code, lang, title: touched.has('title') ? el('title').value.trim() : '' };
-        if (fl && isHtmlName(fl.name)) body.page = await htmlText(fl);   // HTML은 파일 대신 뽑은 글을 보낸다
-        else if (fl) {
-          if (!FILE_EXT.includes(fileExt(fl.name))) { say('bad', t('fileBad')); return; }
-          const small = await aiShrink(fl);
-          if (!small) { say('warn', t('aiHeic')); return; }
-          if (small.size > AI_FILE_MAX_MB * 1048576) { say('bad', t('aiErr').ai_big); return; }
-          body.file = { name: small.name, type: small.type || '', data: await readB64(small) };
-        } else body.url = url;
-        const r = await api.post(body, 120000);
-        if (r.ok) {
-          const x = r.fill || {}, put = (n, v) => { if (v && !touched.has(n)) el(n).value = v; };
-          put('title', x.title); put('type', x.type); put('level', x.level); put('desc', x.desc); put('desc_fr', x.desc_fr); put('topic', x.topic); put('group', x.group);
-          sync(); say('ok', [t('aiFilled'), x.why, r.left != null ? t('aiLeft')(r.left) : ''].filter(Boolean).join(' '));
-        } else if (r.error === 'bad_code') { teacher = null; saveTeacher(null); location.hash = '#/login'; }
-        else say('bad', t('aiErr')[r.error] || t('netErr'));
-      } catch (ex) { say('bad', t('netErr')); }
-      finally { if (ab.isConnected) { ab.disabled = false; label.textContent = t('aiFillBtn'); } }
-    };
     f.onsubmit = async e => {
       e.preventDefault(); const err = $('#upErr'); err.textContent = '';
-      const topic = el('topic').value.trim(); const known = data.topics.find(x => x.name === topic);
-      const material = { group: known ? known.group : (el('group').value.trim() || '기타'), topic, level: el('level').value || '', title: el('title').value.trim(),
+      const topic = el('topic').value.trim();
+      const material = { topic, level: el('level').value || '', title: el('title').value.trim(), skills: checkedOf(f, 'skills'), kw: el('kw').value.trim(), forT: el('forT').checked,
         type: el('type').value, url: upSrc === 'link' ? el('url').value.trim() : '', desc: el('desc').value.trim(), desc_fr: el('desc_fr').value.trim(), minutes: 0, school: el('school').value.trim() };
       const fail = msg => { err.textContent = msg; toast(msg); };
       if (SCHOOLS.length && !material.school) { el('school').focus(); return fail(t('needSchool')); }
       const fl = upSrc === 'file' ? $('#f-file').files[0] : null;
       if (upSrc === 'file') { const fr = fileOk(fl); if (fr.lv === 'bad') return fail(fr.msg); }
       // 빠진 칸을 하나씩 짚어 알려 주고 그 칸으로 데려간다(전에는 네 칸을 한꺼번에 말해 어디가 빠졌는지 몰랐다)
-      const miss = !material.topic ? ['needTopic', el('topic')] : !material.level ? ['needLevel', f.querySelector('.seg3')]
+      const miss = !material.skills.length ? ['needSkill', f.querySelector('.skchips')] : !material.level ? ['needLevel', f.querySelector('.seg3')]
         : !material.title ? ['needTitle', el('title')] : upSrc === 'link' && !material.url ? ['needUrl', el('url')] : null;
-      if (miss) { miss[1].scrollIntoView({ block: 'center', behavior: 'smooth' }); if (miss[1].focus && miss[1].tagName === 'INPUT') miss[1].focus({ preventScroll: true }); return fail(t(miss[0])); }
+      if (miss) { miss[1].scrollIntoView({ block: 'center', behavior: 'smooth' }); if (miss[1].focus && miss[1].tagName === 'INPUT') miss[1].focus({ preventScroll: true }); return fail(miss[0] === 'needSkill' ? mt('needSkill') : t(miss[0])); }
       if (upSrc === 'link') { const lk = linkCheck(material.url); if (lk.lv === 'bad') { el('url').focus(); return fail(lk.msg); } }
       if (upSrc === 'link' && dupOf(material.url) && !confirm(t('dupAsk'))) return;
       const terms = el('terms');
@@ -1990,495 +1999,181 @@
           if (!teacher.terms) { teacher.terms = true; saveTeacher(teacher); }
           if (material.school !== teacher.school) { teacher.school = material.school; saveTeacher(teacher); }   // 다음에 올릴 때 이 학교가 먼저 골라져 있다
           if (Array.isArray(teacher.mine) && r.id) { teacher.mine = [r.id].concat(teacher.mine); saveTeacher(teacher); }
-          await reload(); toast(t('uploaded')); location.hash = topicHref(material.topic, material.level);
+          await reload(); toast(t('uploaded')); location.hash = material.topic ? topicHref(material.topic, material.level) : '#/mine';
         }
         else if (r.error === 'bad_code') { teacher = null; saveTeacher(null); location.hash = '#/login'; }
         else if (r.error === 'need_terms') { teacher.terms = false; saveTeacher(teacher); fail(t('needTerms')); }
-        else fail({ file_big: t('fileBig')(FILE_MAX_MB), file_type: t('fileBad'), file_empty: t('fileReadErr'), file_save: t('netErr'), missing: t('required') }[r.error] || r.error || t('netErr'));
+        else fail({ file_big: t('fileBig')(FILE_MAX_MB), file_type: t('fileBad'), file_empty: t('fileReadErr'), file_save: t('netErr'), missing: t('required'), bad_topic: mt('err').bad_topic }[r.error] || r.error || t('netErr'));
       } catch (ex) { fail(t('netErr')); }
       btn.disabled = false; btn.textContent = t('submit');
     };
   }
-  // 사진은 AI로 보내기 전에 줄인다(긴 쪽 1568px JPEG). HEIC은 기기가 풀 수 있을 때만 된다(못 풀면 null). PDF는 그대로
-  async function aiShrink(fl) {
-    const ext = fileExt(fl.name);
-    if (ext === 'pdf') return fl;
+  // ---------- 조건으로 찾기(#/find, 2026-11-27 휴먼쌤 "검색할때도 조건에 맞게 하면 찾을수있꼬") ----------
+  // 칸 = 상황 묶음(대주제) · 배울 것 · 수준 · 자료 꼴 + 글자(제목 · 설명 · 낱말). 같은 칸 안은 '또는', 칸끼리는 '그리고'. 선생님용 자료는 따로 켤 때만
+  const fsBlank = () => ({ g: [], s: [], l: [], ty: [], forT: false, q: '' });
+  let fs = fsBlank();
+  function findShown() {
+    const q = fs.q.replace(/\s+/g, '').toLowerCase();
+    return data.materials.filter(m => (fs.forT ? m.forT : !m.forT)
+      && (!fs.g.length || fs.g.includes(m.topic ? groupOf(m) : '-')) &&(!fs.s.length || fs.s.some(s => m.skills.includes(s)))
+      && (!fs.l.length || fs.l.includes(m.level)) && (!fs.ty.length || fs.ty.includes(m.type))
+      && (!q || [m.title, m.topic, m.desc, m.descFr, m.kw, m.type].join('').replace(/\s+/g, '').toLowerCase().includes(q)));
+  }
+  function findFilters() {
+    const chip = (k, v, label, on) => `<button type="button" class="fo${on ? ' on' : ''}" data-fx="${k}" data-v="${esc(v)}" aria-pressed="${on}">${label}</button>`;
+    const row = (k, lab, items) => `<div class="frow"><span class="fl">${esc(lab)}</span><div class="fopts">${chip(k, '', esc(mt('fAny')), !fs[k].length)}${items.map(([v, label]) => chip(k, v, label, fs[k].includes(v))).join('')}</div></div>`;
+    const used = new Set(data.materials.map(m => m.type));
+    return row('g', mt('fScene'), data.groups.map(g => [g.name, esc(gName(g.name))]).concat(data.materials.some(m => !m.topic) ? [['-', esc(mt('fNoScene'))]] : []))
+      + row('s', mt('fSkill'), SKILLS.map(s => [s.key, `${esc(s.emo)} ${esc(skillName(s.key))}`]))
+      + row('l', mt('fLevel'), LEVEL_KEYS.map(k => [k, `<b class="lvb l-${k}">${k}</b> ${esc(levelDesc(k))}`]))
+      + row('ty', mt('fType'), TYPES.filter(x => used.has(x)).map(x => [x, `${(TYPE_ICON[x] || TYPE_ICON['기타'])[0]} ${esc(x)}`]))
+      + `<div class="frow"><span class="fl"></span><div class="fopts"><button type="button" class="fo${fs.forT ? ' on' : ''}" data-fx="forT" aria-pressed="${fs.forT}">👩‍🏫 ${esc(mt('fForT'))}</button></div></div>`;
+  }
+  function findList() {
+    const r = findShown();
+    return `<div class="sec"><h2>${esc(t('favFound')(r.length))}</h2>${(fs.g.length || fs.s.length || fs.l.length || fs.ty.length || fs.forT || fs.q) ? `<button type="button" class="ghostbtn" data-fclr>${esc(mt('fClear'))}</button>` : ''}</div>` + (r.length
+      ? r.map(m => `<div class="item mat fav"><a href="${esc(m.url)}" target="_blank" rel="noopener">${matInner(m, true)}</a>${teacher ? starBtn(m) : ''}<div class="matside"><a class="qrbtn" href="#/mq/${encodeURIComponent(m.id)}" aria-label="QR">${ICON.qr}</a>${rpLink(m)}</div></div>`).join('')
+      : `<div class="emptycard"><div class="e">🔍</div>${esc(t('favNone'))}<button type="button" class="btn" data-fclr>${esc(mt('fClear'))}</button></div>`);
+  }
+  function viewFind() {
+    return barSub(mt('find'), '#/', langToggle(true)) + `<div class="pad findwrap">
+      <label class="srch">${ICON.search}<input id="fQ" type="search" enterkeyhint="search" placeholder="${esc(t('libSearch'))}" value="${esc(fs.q)}" aria-label="${esc(t('libSearch'))}"></label>
+      <div class="fbox" id="fBox">${findFilters()}</div><div id="fList">${findList()}</div></div>`;
+  }
+  // 고르거나 칠 때는 칸과 목록만 다시 그린다(찾는 칸이 포커스를 잃지 않게)
+  function drawFind(listOnly) {
+    if (route()[0] !== 'find') return;
+    if (!listOnly) { const B = $('#fBox'); if (B) B.innerHTML = findFilters(); }
+    const L = $('#fList'); if (L) L.innerHTML = findList();
+  }
+
+  // ---------- 놀이 만들기(#/make, 2026-11-27 휴먼쌤 "교사의 상황/생각/환경 등 여러 요인을 사전에 물어보고, 그에 맞는 수업콘텐츠를 직접 만들어줄 수 있는 기능") ----------
+  // 선생님이 고른 조건 → 서버(cloudflare/server/make.js)가 AI로 놀이 틀 하나를 골라 글만 채움 → 미리 보기(play/index.html) · 글 고치기 → 자료실에 올리기.
+  // 고른 값과 초안은 이 화면을 열어 둔 동안만 있고 기기에 저장하지 않는다. 한 달 횟수는 '만들기'만 센다(올리기 · 고치기는 세지 않음).
+  const MK_TPL = ['flash', 'match', 'quiz', 'listen', 'blank', 'order', 'ox', 'dialog', 'sort', 'wheel', 'role', 'bingo'];
+  const MK_USE = { flash: 'ko t', match: 'ko t', quiz: 'ko t choices answer', listen: 'ko t choices answer', blank: 'ko t choices answer', order: 'ko t', ox: 'ko t ok',
+    dialog: 'who ko t', sort: 'ko t group', wheel: 'ko t', role: 'who ko t', bingo: 'ko t' };   // server/make.js PLAY_TPL use와 같게
+  const mkBlank = () => ({ step: 'ask', ask: { age: '', level: '', topic: '', skills: [], goal: '', minutes: 10, place: '', group: '', mean: lang === 'en' ? 'en' : 'fr', tpl: '', more: '' },
+    game: null, edit: false, err: '', title: '', school: '' });
+  let mkS = mkBlank();
+  const mkRedraw = () => { if (route()[0] === 'make') render(true); };
+  function mkRadio(name, map, cur) {
+    return `<div class="tchips">${Object.keys(map).map(k => `<label><input type="radio" name="${name}" value="${esc(k)}"${String(cur) === String(k) ? ' checked' : ''}><span>${esc(map[k])}</span></label>`).join('')}</div>`;
+  }
+  function viewMake() {
+    if (!teacher) { afterLogin = '#/make'; return viewLogin(true); }
+    if (!teacher.make) return barSub(mt('make'), '#/mine') + `<div class="pad"><div class="emptycard" style="margin-top:18px"><div class="e">🔌</div>${esc(mt('makeOff'))}<a class="btn" href="#/mine">${esc(t('back'))}</a></div></div>`;
+    const S = mkS, A = S.ask, left = `<p class="tip mkleft">${esc(mt('left')(teacher.make.left))}</p>`;
+    if (S.step === 'busy') return barSub(mt('make'), '#/mine') + `<div class="pad"><div class="emptycard mkbusy" style="margin-top:18px"><div class="e">🎲</div>${esc(mt('busy'))}</div></div>`;
+    if (S.step === 'draft' && S.game) return barSub(mt('make'), '#/mine') + `<div class="pad"><div class="minewrap mkwrap">${S.edit ? mkEditView() : mkDraftView()}</div></div>`;
+    const mins = {}; [5, 10, 15, 20, 30].forEach(m => mins[m] = mt('minutes')(m));
+    const tpls = { '': mt('qTplAuto') }; MK_TPL.forEach(k => tpls[k] = mt('tpl')[k]);
+    return barSub(mt('make'), '#/mine', langToggle(true)) + `<div class="pad"><form class="minewrap mkwrap" id="mkForm" novalidate autocomplete="off">
+      <div class="f"><span class="lab">${esc(mt('qAge'))}</span>${mkRadio('age', mt('ages'), A.age)}</div>
+      <div class="f"><span class="lab">${esc(mt('qLevel'))}</span><div class="seg3">${LEVEL_KEYS.map(k => `<label class="k-${k}"><input type="radio" name="level" value="${k}"${k === A.level ? ' checked' : ''}><span>${k}<small>${esc(levelDesc(k))}</small></span></label>`).join('')}</div></div>
+      <div class="f"><label class="lab" for="mk-topic">${esc(mt('qScene'))} <small>${esc(mt('optional'))}</small></label><div class="inp sel"><select id="mk-topic" name="topic">${sceneOptions(A.topic)}</select>${ICON.down}</div></div>
+      <div class="f"><span class="lab">${esc(mt('qSkill'))} <small>${esc(mt('fSkillHint'))}</small></span>${skillChecks(A.skills)}</div>
+      <div class="f"><label class="lab" for="mk-goal">${esc(mt('qGoal'))} <small>${esc(mt('optional'))}</small></label><div class="inp"><input id="mk-goal" name="goal" maxlength="300" value="${esc(A.goal)}" placeholder="${esc(mt('qGoalPh'))}"></div></div>
+      <div class="f"><span class="lab">${esc(mt('qMin'))}</span>${mkRadio('minutes', mins, A.minutes)}</div>
+      <div class="f"><span class="lab">${esc(mt('qPlace'))} <small>${esc(mt('optional'))}</small></span>${mkRadio('place', mt('places'), A.place)}</div>
+      <div class="f"><span class="lab">${esc(mt('qGroup'))} <small>${esc(mt('optional'))}</small></span>${mkRadio('group', mt('groups'), A.group)}</div>
+      <div class="f"><span class="lab">${esc(mt('qMean'))}</span>${mkRadio('mean', mt('means'), A.mean)}</div>
+      <div class="f"><span class="lab">${esc(mt('qTpl'))}</span>${mkRadio('tpl', tpls, A.tpl)}</div>
+      <div class="f"><label class="lab" for="mk-more">${esc(mt('qMore'))} <small>${esc(mt('optional'))}</small></label><textarea class="ta" id="mk-more" name="more" maxlength="300" placeholder="${esc(mt('qMorePh'))}">${esc(A.more)}</textarea><p class="lhint"><span class="m">i</span><span>${esc(t('aiNoPii'))}</span></p></div>
+      <p class="err" id="mkErr">${esc(S.err)}</p><button class="btn" type="submit"${teacher.make.left > 0 ? '' : ' disabled'}>${ICON.spark}<span>${esc(mt('go'))}</span></button>${left}</form></div>`;
+  }
+  function mkDraftView() {
+    const S = mkS, g = S.game;
+    return `<div class="mkhead"><span class="mktpl">${esc(mt('tpl')[g.tpl] || g.tpl)}</span>${g.why ? `<p class="mkwhy"><b>${esc(mt('why'))}</b> ${esc(g.why)}</p>` : ''}</div>
+      <div class="mkframe"><iframe id="mkPlay" src="play/index.html" title="${esc(mt('preview'))}"></iframe></div>
+      <div class="abtns"><button type="button" data-mkedit>${esc(mt('edit'))}</button><button type="button" data-mkagain${teacher.make.left > 0 ? '' : ' disabled'}>${esc(mt('again'))}</button><button type="button" data-mknew>${esc(mt('newAsk'))}</button></div>
+      <form class="apanel mksave" id="mkSave" novalidate autocomplete="off">
+        <div class="f"><label class="lab" for="mk-title">${esc(mt('mTitle'))}</label><div class="inp"><input id="mk-title" name="title" maxlength="60" value="${esc(S.title || g.title)}"></div></div>
+        <div class="f"><label class="lab" for="mk-school">${esc(t('fSchool'))}</label><div class="inp sel"><select id="mk-school" name="school">${schoolOptions(S.school || teacher.school)}</select>${ICON.down}</div></div>
+        ${teacher.terms ? '' : `<label class="agree upterms"><input type="checkbox" name="terms"><span>${esc(t('termsAgree'))} <a href="${policyHref('terms')}" target="_blank" rel="noopener">${esc(t('termsLink'))}</a></span></label>`}
+        <p class="err" id="mkSaveErr">${esc(S.err)}</p><button class="btn" type="submit">${esc(mt('save'))}</button></form>
+      <p class="tip mkleft">${esc(mt('left')(teacher.make.left))}</p>`;
+  }
+  function mkEditView() {
+    const g = mkS.game, use = (MK_USE[g.tpl] || 'ko t').split(' '), F = mt('fld');
+    const inp = (lab, attr, v, long) => `<div class="f"><label class="lab">${esc(lab)}${long ? `<textarea class="ta" ${attr} maxlength="200">${esc(v)}</textarea>` : `<div class="inp"><input ${attr} maxlength="200" value="${esc(v)}"></div>`}</label></div>`;
+    const top = inp(mt('mTitle'), 'data-gk="title"', g.title) + inp(mt('mDesc'), 'data-gk="desc"', g.desc) + inp(mt('mDesc') + ' · ' + mt('means')[g.mean], 'data-gk="desc_t"', g.desc_t)
+      + inp('안내 · Consigne', 'data-gk="guide"', g.guide) + inp('안내 · ' + mt('means')[g.mean], 'data-gk="guide_t"', g.guide_t);
+    const items = g.items.map((x, i) => `<div class="apanel aiitem"><div class="aiitemh"><b>${esc(mt('item')(i + 1))}</b><button type="button" class="ghostbtn" data-mkdel="${i}">${esc(t('del'))}</button></div>
+      ${use.map(k => k === 'ok' ? `<label class="agree"><input type="checkbox" data-gi="${i}" data-gf="ok"${x.ok ? ' checked' : ''}><span>${esc(F.ok)}</span></label>`
+        : inp(F[k], `data-gi="${i}" data-gf="${k}"`, k === 'choices' ? (x.choices || []).join(', ') : (x[k] || ''), k === 'ko' && ['role', 'dialog'].includes(g.tpl))).join('')}</div>`).join('');
+    return `<div id="mkEdit">${top}${items}<div class="abtns"><button type="button" data-mkadd>+ ${esc(mt('item')(g.items.length + 1))}</button></div>
+      <button type="button" class="btn" data-mkdone>${esc(mt('editDone'))}</button></div>`;
+  }
+  function mkPost() { const f = $('#mkPlay'); if (f && f.contentWindow && mkS.game) f.contentWindow.postMessage({ type: 'oneshot-play', game: mkS.game }, location.origin); }
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'oneshot-play-ready') mkPost(); });
+  function mkReadAsk(f) {
+    const A = mkS.ask, v = n => { const x = f.querySelector(`input[name="${n}"]:checked`); return x ? x.value : ''; };
+    A.age = v('age'); A.level = v('level'); A.topic = f.elements.topic.value; A.skills = checkedOf(f, 'skills'); A.goal = f.elements.goal.value.trim();
+    A.minutes = Number(v('minutes')) || 10; A.place = v('place'); A.group = v('group'); A.mean = v('mean') || 'fr'; A.tpl = v('tpl'); A.more = f.elements.more.value.trim();
+  }
+  async function mkGo() {
+    const S = mkS; S.err = ''; S.step = 'busy'; mkRedraw();
     try {
-      const bmp = await createImageBitmap(fl), k = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
-      return new File([blob], fl.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-    } catch (e) { return ext === 'heic' ? null : fl; }
+      const r = await api.post({ action: 'make', code: teacher.code, ask: S.ask }, 150000);
+      if (r.make && teacher) { teacher.make = r.make; saveTeacher(teacher); }
+      if (r.ok && r.game) { S.game = r.game; S.title = r.game.title; S.edit = false; S.step = 'draft'; }
+      else if (r.error === 'bad_code') { teacher = null; saveTeacher(null); location.hash = '#/login'; return; }
+      else { S.err = mt('err')[r.error] || t('netErr'); S.step = S.game ? 'draft' : 'ask'; }
+    } catch (ex) { S.err = t('netErr'); S.step = S.game ? 'draft' : 'ask'; }
+    mkRedraw(); window.scrollTo(0, 0);
   }
-
-  // ---------- AI 도우미(#/ai, 2026-11-05 휴먼쌤 "우선 AI기능은 교사용 자료 추천이랑 올리기 자동채우기, 활동지 자동만들기에 반영해줘") ----------
-  // 로그인한 교사만. 고른 값과 초안은 이번에 열어 둔 동안만 화면에 있고 기기에 저장하지 않는다. 학습자 화면은 AI를 부르지 않는다.
-  const aiWsBlank = () => ({ f: { topic: '', group: '', level: '', kind: 'sheet', pages: '1', who: 'kid', expr: '', words: '' }, busy: false, ws: null, edit: false, pages: null, over: 0, err: '', school: '', left: null });
-  let aiRecS = { ask: '', busy: false, res: null, err: '', left: null }, aiWsS = aiWsBlank();
-  const aiMsg = code => t('aiErr')[code] || t('netErr');
-  function aiLogout(r) { if (r && r.error === 'bad_code') { teacher = null; saveTeacher(null); location.hash = '#/login'; return true; } return false; }
-  const aiRedraw = () => { if (route()[0] === 'ai') render(true); };
-
-  function viewAi(tab) {
-    if (!teacher) { afterLogin = location.hash; return viewLogin(); }
-    if (!teacher.ai) return barSub(t('aiTitle'), '#/mine') + `<div class="pad"><div class="emptycard" style="margin-top:18px"><div class="e">🔌</div>${esc(t('aiOff'))}<a class="btn" href="#/mine">${esc(t('back'))}</a></div></div>`;
-    const cur = tab === 'ws' ? 'ws' : 'rec';
-    const seg = `<nav class="aiseg" aria-label="${esc(t('aiTitle'))}"><a href="#/ai/rec" class="${cur === 'rec' ? 'on' : ''}"${cur === 'rec' ? ' aria-current="page"' : ''}>${esc(t('aiTabRec'))}</a><a href="#/ai/ws" class="${cur === 'ws' ? 'on' : ''}"${cur === 'ws' ? ' aria-current="page"' : ''}>${esc(t('aiTabWs'))}</a></nav>`;
-    return barSub(t('aiTitle'), '#/mine') + `<div class="pad"><div class="minewrap aiwrap">${seg}${cur === 'ws' ? (!aiWsS.ws ? aiWsForm() : aiWsS.edit ? aiWsEdit() : aiWsDoc()) : aiRecView()}</div></div>`;
-  }
-  // 자료 추천
-  function aiRecView() {
-    const S = aiRecS, r = S.res;
-    const picks = r && r.picks.map(p => { const m = data.materials.find(x => x.id === p.id); return !m ? '' : `<div class="aipick"><div class="item mat fav"><a href="${esc(m.url)}" target="_blank" rel="noopener">${matInner(m, true)}</a>${starBtn(m)}<div class="matside"><a class="qrbtn" href="#/mq/${encodeURIComponent(m.id)}" aria-label="QR">${ICON.qr}</a>${rpLink(m)}</div></div>${p.why ? `<p class="aiwhy">${esc(p.why)}</p>` : ''}</div>`; }).join('');
-    const out = !r ? '' : (r.intro ? `<p class="aiintro">${esc(r.intro)}</p>` : '') + (picks || `<div class="emptycard"><div class="e">🔍</div>${esc(t('aiRecNone'))}</div>`)
-      + (r.gap ? `<div class="aigap"><p>${esc(r.gap)}</p><a class="aibtn" href="#/ai/ws">${ICON.spark}<span>${esc(t('aiToWs'))}</span></a></div>` : '');
-    return `<form id="aiRecForm" novalidate autocomplete="off"><div class="f"><label class="lab" for="ai-ask">${esc(t('aiRecLab'))}</label><textarea class="ta aita" id="ai-ask" name="ask" maxlength="300" placeholder="${esc(t('aiRecPh'))}">${esc(S.ask)}</textarea><p class="lhint"><span class="m">i</span><span>${esc(t('aiNoPii'))}</span></p></div>
-      <p class="err" id="aiErr">${esc(S.err)}</p><button class="btn" type="submit"${S.busy ? ' disabled' : ''}>${esc(S.busy ? t('aiRecBusy') : t('aiRecBtn'))}</button>${S.left != null ? `<p class="tip">${esc(t('aiLeft')(S.left))}</p>` : ''}</form><div class="airesult">${out}</div>`;
-  }
-  // 활동지 만들기: 고르는 화면
-  function aiWsForm() {
-    const S = aiWsS, F = S.f;
-    const chips = (name, map) => `<div class="tchips">${Object.keys(map).map(k => `<label><input type="radio" name="${name}" value="${k}"${F[name] === k ? ' checked' : ''}><span>${esc(map[k])}</span></label>`).join('')}</div>`;
-    return `<form id="aiWsForm" novalidate autocomplete="off">
-      ${comboField('topic', 'w-topic', esc(t('fTopic')), F.topic, t('phTopic'))}
-      ${comboField('group', 'w-group', `${esc(t('fGroup'))} <small>${esc(t('fGroupHint'))}</small>`, F.group, t('phGroup'), true)}
-      <div class="f"><span class="lab">${esc(t('fLevel'))}</span><div class="seg3">${LEVEL_KEYS.map(k => `<label class="k-${k}"><input type="radio" name="level" value="${k}"${F.level === k ? ' checked' : ''}><span>${k}<small>${esc(levelDesc(k))}</small></span></label>`).join('')}</div></div>
-      <div class="f"><span class="lab">${esc(t('aiKind'))}</span>${chips('kind', t('aiKinds'))}</div>
-      <div class="f"><span class="lab">${esc(t('aiPages'))}</span>${chips('pages', t('aiPagesOpts'))}</div>
-      <div class="f"><span class="lab">${esc(t('aiWho'))}</span>${chips('who', t('aiWhos'))}</div>
-      <div class="f"><label class="lab" for="w-expr">${esc(t('aiExpr'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="w-expr" name="expr" maxlength="300" value="${esc(F.expr)}" placeholder="${esc(t('aiExprPh'))}"></div></div>
-      <div class="f"><label class="lab" for="w-words">${esc(t('aiWords'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="w-words" name="words" maxlength="500" value="${esc(F.words)}" placeholder="${esc(t('aiWordsPh'))}"></div><p class="lhint">${esc(t('aiWordsHint'))}</p></div>
-      <p class="lhint"><span class="m">i</span><span>${esc(t('aiNoPii'))}</span></p>
-      <p class="err" id="aiErr">${esc(S.err)}</p><button class="btn" type="submit"${S.busy ? ' disabled' : ''}>${esc(S.busy ? t('aiWsBusy')(F.pages) : t('aiWsBtn'))}</button></form>`;
-  }
-  // 활동지 만들기: 문서 보기(첫 화면) → PDF로 저장하거나 그 PDF를 자료실에 올리기
-  function aiWsDoc() {
-    const S = aiWsS, b = S.busy ? ' disabled' : '';
-    const hasAns = S.ws.items.some(x => String(x.q || '').trim() && String(x.answer || '').trim());
-    return `<div id="aiWsEdit"><p class="qrnote aidraft"><span>${esc(t('aiWsNote'))}</span></p>
-      <p class="wsover" id="wsOver" hidden></p>
-      <div class="wsdoc" id="wsPages"><p class="tip">${esc(t('aiWsDrawing'))}</p></div>
-      <div class="abtns"><button type="button" data-wedit${b}>${esc(t('aiWsEditBtn'))}</button><button type="button" data-wpdf${b}>${esc(t(S.busy === 'pdf' ? 'aiWsPdfBusy' : 'aiWsPdf'))}</button></div>
-      <div class="f"><label class="lab" for="w-school">${esc(t('fSchool'))}</label><div class="inp sel"><select id="w-school"${(S.school || teacher.school) ? '' : ' class="empty"'}>${schoolOptions(S.school || teacher.school)}</select>${ICON.down}</div></div>
-      ${teacher.terms ? '' : `<label class="agree upterms"><input type="checkbox" id="w-terms"><span>${esc(t('termsAgree'))} <a href="${policyHref('terms')}" target="_blank" rel="noopener">${esc(t('termsLink'))}</a></span></label>`}
-      <p class="err" id="aiErr">${esc(S.err)}</p><button type="button" class="btn" data-wsave${b}>${esc(S.busy === true ? t('uploading') : t('aiWsSave'))}</button>
-      <p class="wshint">${esc(t('aiWsUpHint'))}${hasAns ? ' ' + esc(t('aiWsAnsHint')) : ''}</p>
-      <div class="abtns"><button type="button" data-wredo${b}>${esc(t('aiWsRedo'))}</button><button type="button" data-wnew${b}>${esc(t('aiWsNew'))}</button></div>${S.left != null ? `<p class="tip">${esc(t('aiLeft')(S.left))}</p>` : ''}</div>`;
-  }
-  // 활동지 만들기: 글 고치기. 다 고치면 문서 보기로 돌아간다
-  function aiWsEdit() {
-    const S = aiWsS, w = S.ws, F = S.f;
-    const area = (lab, attr, v, rows) => `<div class="f"><label class="lab">${esc(lab)}<textarea class="ta aita sm" ${attr} rows="${rows || 2}">${esc(v)}</textarea></label></div>`;
-    const line = (lab, attr, v) => `<div class="f"><label class="lab">${esc(lab)}<div class="inp aiinp"><input ${attr} value="${esc(v)}"></div></label></div>`;
-    const items = w.items.map((x, i) => `<div class="apanel aiitem"><div class="aiitemh"><b>${esc(t('aiWsItem')(i + 1))}</b><button type="button" class="ghostbtn" data-wdel="${i}">${esc(t('aiWsDel'))}</button></div>
-      ${area(t('aiWsQ'), `data-wi="${i}" data-wk="q"`, x.q)}${line(t('aiWsFr'), `data-wi="${i}" data-wk="fr"`, x.fr)}${line(t('aiWsChoices'), `data-wi="${i}" data-wk="choices"`, x.choices.join(' / '))}${line(t('aiWsAnswer'), `data-wi="${i}" data-wk="answer"`, x.answer)}</div>`).join('');
-    return `<div id="aiWsEdit"><p class="qrnote aidraft"><span>${esc(t('aiWsEditNote'))}</span></p>
-      <div class="f"><span class="lab">${esc(F.topic)} · ${esc(F.level)}</span></div>
-      ${line(t('fTitle'), 'data-wf="title" maxlength="60"', w.title)}${line(t('fDesc'), 'data-wf="desc" maxlength="80"', w.desc)}${line(t('fDescFr'), 'data-wf="desc_fr" maxlength="120"', w.desc_fr)}
-      ${area(t('aiWsGuide'), 'data-wf="guide"', w.guide)}${area(t('aiWsGuideFr'), 'data-wf="guide_fr"', w.guide_fr)}${w.passage ? area(t('aiWsPassage'), 'data-wf="passage"', w.passage, 5) : ''}
-      ${items}
-      <p class="err" id="aiErr">${esc(S.err)}</p><button type="button" class="btn" data-wdone>${esc(t('aiWsDone'))}</button></div>`;
-  }
-  // ---------- 활동지 문서(2026-11-05 휴먼쌤 "이 학습지 디자인을 참고해서 문서 모양으로 보이게" · "pdf로 저장하기 기능도" · "이 pdf를 바로 업로드해야지") ----------
-  // A4 한 쪽을 캔버스에 직접 그린다. 미리 보기·저장한 PDF·자료실에 올린 PDF가 같은 그림이라 보이는 그대로 나오고, 외부 도구가 늘지 않는다.
-  // 교사·AI 글은 fillText로만 그려 HTML로 해석되지 않는다. 그림형 PDF라 글자 복사는 안 된다. 서버는 보통 PDF 올리기와 똑같이 받는다.
-  // 분량(2026-11-05 휴먼쌤 "양을 A4기준 1쪽으로 할지 2쪽으로 할지"): 고른 쪽수를 넘으면 ZOOM 차례로 글자와 간격을 함께 줄여 맞춘다(0.82면 본문 약 9.5pt, 참고한 학습지와 비슷). 그래도 넘으면 원래 크기로 그리고 알린다. 글은 자르지 않는다. 정답 쪽은 쪽수에 넣지 않는다.
-  const WD = { W: 794, H: 1123, M: 44, TOP: 40, END: 1068, GAP: 14, SCALE: 2.5, Q: 0.92, ZOOM: [1, 0.94, 0.88, 0.82] };   // A4를 96dpi로 본 크기. SCALE 2.5 = 240dpi
-  const WC = { ink: '#1D2433', sub: '#525C6E', blue: '#2A64C8', tint: '#E9F0FA', line: '#C2CCDA', dash: '#8A95AB', org: '#B9500F', orgD: '#8F3D0B', orgBg: '#FFFAF5', orgLn: '#E8B48F', pill: '#FDF1E7', pillLn: '#D9A27C' };
-  const WF = '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
-  const WKIND = { sheet: '활동지', read: '읽기 글', talk: '대화문', quiz: '퀴즈', vocab: '단어장' };   // 문서 글은 화면 언어와 상관없이 한국어 + 프랑스어
-  const WICON = { pencil: 'M5 19.5l1-4.5L16.2 4.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L9 18.5zM14.5 6.5l3 3', book: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13', talk: 'M4 5.5h16v10.5H10l-5 4v-4H4z' };
-  const wFont = (c, wt, sz) => { c.font = `${wt} ${sz}px ${WF}`; };
-  // 줄 나누기: 낱말 중간에서 끊지 않는다(칸보다 긴 낱말만 글자로). 줄바꿈은 그대로
-  function wWrap(c, text, max) {
-    const out = [];
-    String(text == null ? '' : text).split('\n').forEach(par => {
-      let line = '';
-      par.split(' ').forEach(word => {
-        const next = line ? line + ' ' + word : word;
-        if (c.measureText(next).width <= max) { line = next; return; }
-        if (line) out.push(line);
-        line = word;
-        if (c.measureText(word).width > max) {
-          let buf = '';
-          for (const ch of word) { if (buf && c.measureText(buf + ch).width > max) { out.push(buf); buf = ''; } buf += ch; }
-          line = buf;
-        }
-      });
-      out.push(line);
-    });
-    return out;
-  }
-  function wText(c, s, x, y, wt, sz, color, align) { wFont(c, wt, sz); c.fillStyle = color; c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillText(s, x, y); }
-  function wLines(c, arr, x, y, lh, wt, sz, color) { arr.forEach((s, i) => wText(c, s, x, y + lh * i + lh / 2, wt, sz, color)); return y + lh * arr.length; }   // y = 첫 줄 위쪽, 돌려주는 값 = 끝 줄 아래쪽
-  function wBox(c, x, y, w, h, r, fill, line, lw, dash) {
-    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
-    if (fill) { c.fillStyle = fill; c.fill(); }
-    if (line) { c.strokeStyle = line; c.lineWidth = lw || 1.5; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); }
-  }
-  function wPill(c, s, x, y, h, sz, fill, color, line) { wFont(c, 800, sz); const w = c.measureText(s).width + 22; wBox(c, x, y, w, h, h / 2, fill, line, 1.2); wText(c, s, x + w / 2, y + h / 2 + 0.5, 800, sz, color, 'center'); return w; }
-  function wDot(c, s, cx, cy, r, fill) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); if (s) wText(c, String(s), cx, cy + 0.5, 800, r >= 14 ? 15 : 13, '#fff', 'center'); }
-  function wDash(c, x1, x2, y, color) { c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.strokeStyle = color || WC.dash; c.lineWidth = 1; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]); }
-  function wRule(c, x1, x2, y, color, lw) { c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.strokeStyle = color; c.lineWidth = lw || 1.2; c.stroke(); }
-  function wIcon(c, name, x, y, size, color, lw) { c.save(); c.translate(x, y); c.scale(size / 24, size / 24); c.strokeStyle = color; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(new Path2D(WICON[name])); c.restore(); }
-  function wStar(c, cx, cy, r, fill, line) {
-    c.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * d, cy + Math.sin(a) * d); }
-    c.closePath();
-    if (fill) { c.fillStyle = fill; c.fill(); }
-    if (line) { c.strokeStyle = line; c.lineWidth = 1.3; c.lineJoin = 'round'; c.stroke(); }
-  }
-  // 문서를 조각(높이 h, 그리기 draw)으로 만든다. keep = 다음 조각과 같은 쪽에, split = 쪽 끝에서 나눌 수 있음
-  function wsBlocks(c, w, F, V) {
-    const M = V.M, CW = V.W - M * 2, body = [];
-    const items = w.items.filter(x => String(x.q || '').trim());
-    // 머리: 아이콘 · 제목 · 이름 칸
-    const boxW = 216, tx = M + 72, tw = CW - 72 - boxW - 18, over = `한글원샷 ${WKIND[F.kind] || WKIND.sheet} · ${F.topic} · ${F.level}`;
-    let tsz = 31; wFont(c, 800, tsz);
-    let tl = wWrap(c, w.title, tw);
-    if (tl.length > 2) { tsz = 25; wFont(c, 800, tsz); tl = wWrap(c, w.title, tw); }
-    const tlh = tsz + 8;
-    body.push({ h: Math.max(84, 24 + tl.length * tlh), draw(g, y) {
-      wBox(g, M, y + 2, 58, 58, 15, WC.blue);
-      wIcon(g, 'pencil', M + 13, y + 15, 32, '#fff', 2);
-      wText(g, over, tx, y + 11, 700, 13, WC.blue);
-      wLines(g, tl, tx, y + 24, tlh, 800, tsz, WC.ink);
-      const bx = M + CW - boxW;
-      wBox(g, bx, y, boxW, 84, 12, '#fff', WC.ink);
-      [['이름 Nom', y + 27], ['날짜 Date', y + 58]].forEach(([s, ly]) => { wText(g, s, bx + 14, ly, 700, 13, WC.ink); wRule(g, bx + 82, bx + boxW - 14, ly + 9, WC.ink, 1); });
-    } });
-    // 오늘의 목표(주황 알약 + 설명)
-    if (String(w.desc || '').trim() || String(w.desc_fr || '').trim()) {
-      wFont(c, 800, 13); const pw = c.measureText('오늘의 목표').width + 22;
-      wFont(c, 700, 16); const gl = String(w.desc || '').trim() ? wWrap(c, w.desc, CW - pw - 10) : [''];
-      wFont(c, 400, 13); const fl = String(w.desc_fr || '').trim() ? wWrap(c, 'Objectif : ' + w.desc_fr, CW) : [];
-      body.push({ h: gl.length * 26 + fl.length * 19 + (fl.length ? 2 : 0), draw(g, y) {
-        wPill(g, '오늘의 목표', M, y, 26, 13, WC.org, '#fff');
-        const end = wLines(g, gl, M + pw + 10, y, 26, 700, 16, WC.ink);
-        wLines(g, fl, M, end + 2, 19, 400, 13, WC.sub);
-      } });
-    }
-    // 안내(파란 띠)
-    if (String(w.guide || '').trim() || String(w.guide_fr || '').trim()) {
-      wFont(c, 700, 15); const gl = String(w.guide || '').trim() ? wWrap(c, w.guide, CW - 32) : [];
-      wFont(c, 400, 13); const fl = String(w.guide_fr || '').trim() ? wWrap(c, w.guide_fr, CW - 32) : [];
-      const h = 24 + gl.length * 23 + fl.length * 19;
-      body.push({ h, keep: true, draw(g, y) {
-        wBox(g, M, y, CW, h, 12, WC.tint);
-        const end = wLines(g, gl, M + 16, y + 12, 23, 700, 15, WC.ink);
-        wLines(g, fl, M + 16, end, 19, 400, 13, WC.sub);
-      } });
-    }
-    // 본문(주황 카드). 길면 쪽을 넘어 이어진다
-    if (String(w.passage || '').trim()) {
-      const talk = F.kind === 'talk', lh = 27, pad = 15, headH = 40;
-      wFont(c, 400, 15.5);
-      const passage = (ls, first) => ({ h: (first ? headH : 0) + ls.length * lh + pad * 2,
-        split(av) {
-          const n = Math.min(Math.floor((av - (first ? headH : 0) - pad * 2) / lh), ls.length - 2);
-          return n < 3 ? null : [passage(ls.slice(0, n), first), passage(ls.slice(n), false)];
-        },
-        draw(g, y) {
-          wBox(g, M, y, CW, this.h, 14, WC.orgBg, WC.orgLn);
-          let yy = y + pad;
-          if (first) {
-            wDot(g, '', M + 34, yy + 14, 14, WC.org);
-            wIcon(g, talk ? 'talk' : 'book', M + 25, yy + 5, 18, '#fff', 2);
-            wText(g, talk ? '대화를 읽어 봐요' : '글을 읽어 봐요', M + 56, yy + 14, 800, 17, WC.ink);
-            wFont(g, 800, 17);
-            wText(g, talk ? 'Lisons le dialogue' : 'Lisons le texte', M + 56 + g.measureText(talk ? '대화를 읽어 봐요' : '글을 읽어 봐요').width + 10, yy + 15, 400, 13, WC.sub);
-            yy += headH;
-          }
-          wLines(g, ls, M + 22, yy, lh, 400, 15.5, WC.ink);
-        } });
-      body.push(passage(wWrap(c, String(w.passage).trim(), CW - 44), true));
-    }
-    // 문항(파란 번호 + 네모 칸 보기, 보기가 없으면 점선 쓰기 줄)
-    items.forEach((x, i) => {
-      const TX = M + 56, TW = CW - 56 - 18, GAPX = 12;
-      wFont(c, 700, 16.5); const q = wWrap(c, x.q, TW);
-      wFont(c, 400, 13); const fr = String(x.fr || '').trim() ? wWrap(c, x.fr, TW) : [];
-      const chs = (x.choices || []).map(s => String(s).trim()).filter(Boolean);
-      wFont(c, 500, 15);
-      const widest = chs.length ? Math.max(...chs.map(s => c.measureText(s).width + 24)) : 0;
-      const cols = !chs.length ? 0 : chs.length <= 4 && widest <= (TW - GAPX * (chs.length - 1)) / chs.length ? chs.length : widest <= (TW - GAPX) / 2 ? 2 : 1;
-      const rows = cols === 1 ? chs.map(s => wWrap(c, s, TW - 24)) : null;
-      const chH = !chs.length ? 66 : rows ? rows.reduce((a, r) => a + r.length * 22 + 6, 0) : Math.ceil(chs.length / cols) * 28;
-      const h = 15 + q.length * 25 + fr.length * 19 + 8 + chH + 14;
-      const tick = (g, cy, tx0) => wBox(g, tx0, cy - 7, 14, 14, 3, '#fff', WC.sub, 1.3);
-      body.push({ h, draw(g, y) {
-        wBox(g, M, y, CW, h, 14, '#fff', WC.line);
-        wDot(g, i + 1, M + 30, y + 28, 14, WC.blue);
-        let yy = wLines(g, q, TX, y + 15, 25, 700, 16.5, WC.ink);
-        yy = wLines(g, fr, TX, yy, 19, 400, 13, WC.sub) + 8;
-        if (!chs.length) { wDash(g, TX, TX + TW, yy + 30); wDash(g, TX, TX + TW, yy + 62); }
-        else if (rows) rows.forEach(r => { tick(g, yy + 11, TX); yy = wLines(g, r, TX + 24, yy, 22, 500, 15, WC.ink) + 6; });
-        else {
-          const cw = (TW - GAPX * (cols - 1)) / cols;
-          chs.forEach((s, j) => { const cx = TX + (j % cols) * (cw + GAPX), cy = yy + Math.floor(j / cols) * 28 + 14; tick(g, cy, cx); wText(g, s, cx + 24, cy, 500, 15, WC.ink); });
-        }
-      } });
-    });
-    // 끝: 돌아보기 · 선생님 한마디(자리가 남을 때만, 쪽 아래에 붙인다)
-    const tail = { h: 118, draw(g, y) {
-      wBox(g, M, y, CW, 118, 14, '#fff', WC.line);
-      wDot(g, '', M + 30, y + 30, 14, WC.blue); wStar(g, M + 30, y + 30, 8, '#fff');
-      wText(g, '돌아보기', M + 54, y + 30, 800, 16.5, WC.ink);
-      wFont(g, 800, 16.5); wText(g, '잘한 만큼 별에 색칠해요', M + 54 + g.measureText('돌아보기').width + 9, y + 31, 400, 12.5, WC.sub);
-      wText(g, '끝까지 스스로 해 봤어요.', M + 18, y + 67, 500, 14.5, WC.ink);
-      [0, 1, 2].forEach(i => wStar(g, M + CW / 2 - 76 + i * 24, y + 67, 9, null, WC.ink));
-      wText(g, 'Colorie les étoiles selon ta réussite.', M + 18, y + 93, 400, 12.5, WC.sub);
-      const rx = M + CW / 2 + 4, rw = CW / 2 - 14;
-      wBox(g, rx, y + 10, rw, 98, 12, WC.orgBg, WC.orgLn);
-      const pw = wPill(g, '선생님 한마디', rx + 12, y + 19, 24, 12.5, WC.pill, WC.orgD, WC.pillLn);
-      wText(g, 'Mot de l’enseignant', rx + 12 + pw + 8, y + 31, 400, 12.5, WC.sub);
-      wDash(g, rx + 14, rx + rw - 14, y + 66, WC.pillLn); wDash(g, rx + 14, rx + rw - 14, y + 92, WC.pillLn);
-    } };
-    // 정답: 마지막 쪽에 따로(학습자용 쪽만 인쇄할 수 있게)
-    const ans = [];
-    const rowsA = items.map((x, i) => ({ n: i + 1, a: String(x.answer || '').trim() })).filter(x => x.a);
-    if (rowsA.length) {
-      ans.push({ h: 34, keep: true, draw(g, y) { const pw = wPill(g, '정답 · Corrigé', M, y, 28, 14, WC.org, '#fff'); wText(g, '선생님용이에요 · Réservé à l’enseignant', M + pw + 10, y + 14.5, 500, 13.5, WC.sub); } });
-      rowsA.forEach(r => {
-        wFont(c, 500, 15); const ls = wWrap(c, r.a, CW - 56);
-        const h = Math.max(ls.length * 23, 26) + 12;
-        ans.push({ h, gap: 0, draw(g, y) {
-          wDot(g, r.n, M + 13, y + 19, 13, WC.blue);
-          wLines(g, ls, M + 40, y + 7, 23, 500, 15, WC.ink);
-          wRule(g, M, M + CW, y + h, WC.line, 1);
-        } });
-      });
-    }
-    return { body, tail, ans };
-  }
-  // 조각을 쪽에 나눠 놓는다. 문항은 쪽 사이에서 잘리지 않는다. k = 글자·간격 배율(쪽을 1/k배 넓게 보고 그린 뒤 k배로 줄인다, 여백은 그대로)
-  function wsLayout(c, w, F, k) {
-    const V = { W: WD.W / k, M: WD.M / k, TOP: WD.TOP / k, END: WD.END / k };
-    const B = wsBlocks(c, w, F, V), pages = [], y2 = (WD.TOP + 34) / k;   // 둘째 쪽부터는 위에 제목 한 줄
-    const flow = (list, y0) => {
-      let cur = [], y = y0;
-      const q = list.slice();
-      const place = b => { cur.push({ b, y }); y += b.h + (b.gap == null ? WD.GAP : b.gap); };
-      while (q.length) {
-        const b = q.shift(), next = q[0], av = V.END - y;
-        const need = b.h + (b.keep && next ? WD.GAP + (next.split ? 120 : next.h) : 0);
-        const parts = need > av && b.split ? b.split(av) : null;
-        if (need <= av) place(b);
-        else if (parts) { place(parts[0]); q.unshift(parts[1]); pages.push(cur); cur = []; y = y2; }
-        else if (!cur.length) place(b);
-        else { q.unshift(b); pages.push(cur); cur = []; y = y2; }
-      }
-      return { cur, y };
+  function bindMake() {
+    const f = $('#mkForm');
+    if (f) f.onsubmit = e => {
+      e.preventDefault(); mkReadAsk(f);
+      const A = mkS.ask;
+      if (!A.age || !A.level || !A.skills.length) { $('#mkErr').textContent = mt('err').missing; return; }
+      mkGo();
     };
-    const end = flow(B.body, V.TOP);
-    if (end.y + B.tail.h <= V.END) end.cur.push({ b: B.tail, y: V.END - B.tail.h, fix: true });
-    pages.push(end.cur);
-    const sheets = pages.length;
-    // 자리가 남으면 조각 사이를 조금 넓힌다
-    pages.forEach(p => {
-      const free = p.filter(x => !x.fix), fix = p.find(x => x.fix);
-      if (free.length < 2) return;
-      const last = free[free.length - 1], extra = Math.min(((fix ? fix.y - WD.GAP : V.END) - last.y - last.b.h) / (free.length - 1), 12);
-      if (extra > 0) free.forEach((x, i) => { x.y += extra * i; });
+    if (mkS.step === 'draft' && $('#mkPlay')) $('#mkPlay').addEventListener('load', mkPost);
+    const ed = $('#mkEdit');
+    if (ed) ed.addEventListener('input', e => {
+      const x = e.target, g = mkS.game; if (!g) return;
+      if (x.dataset.gk) g[x.dataset.gk] = x.value;
+      else if (x.dataset.gi != null) { const it = g.items[Number(x.dataset.gi)], k = x.dataset.gf;
+        if (k === 'ok') it.ok = x.checked; else if (k === 'choices') it.choices = x.value.split(/[,，]/).map(s => s.trim()).filter(Boolean); else it[k] = x.value; }
     });
-    if (B.ans.length) pages.push(flow(B.ans, y2).cur);
-    return { pages, sheets, k };   // sheets = 정답 쪽을 뺀 쪽수
-  }
-  // 고른 쪽수에 들어가는 가장 큰 배율을 찾는다. 어느 배율로도 넘치면 원래 크기로 두고 over를 세운다
-  function wsFit(c, w, F) {
-    const want = Number(F.pages) || 1;
-    for (const k of WD.ZOOM) { const L = wsLayout(c, w, F, k); if (L.sheets <= want) return Object.assign(L, { over: false }); }
-    return Object.assign(wsLayout(c, w, F, 1), { over: true });
-  }
-  function wsPaint(page, i, n, w, k) {
-    const cv = document.createElement('canvas'), S = WD.SCALE, M = WD.M;
-    cv.width = Math.round(WD.W * S); cv.height = Math.round(WD.H * S);
-    const c = cv.getContext('2d', { alpha: false });
-    c.scale(S, S);
-    c.fillStyle = '#fff'; c.fillRect(0, 0, WD.W, WD.H);
-    if (i) {
-      wFont(c, 700, 13);
-      wText(c, wWrap(c, w.title, WD.W - M * 2)[0], M, WD.TOP + 8, 700, 13, WC.sub);
-      wRule(c, M, WD.W - M, WD.TOP + 22, WC.line, 1);
-    }
-    c.save(); c.scale(k, k);
-    page.forEach(x => x.b.draw(c, x.y));
-    c.restore();
-    wText(c, 'AI 초안을 선생님이 확인해 올린 자료예요 · Ébauche créée avec l’IA, vérifiée par l’enseignant', M, WD.H - 30, 400, 11, WC.sub);
-    wText(c, `한글원샷  ${i + 1} / ${n}`, WD.W - M, WD.H - 30, 700, 11, WC.sub, 'right');
-    return cv;
-  }
-  // 글꼴은 필요한 글자의 조각만 받으므로 그리기 전에 받아 둔다. 글꼴 CDN이 막혀 있으면 4초 뒤 기기 글꼴로 그린다
-  async function wsFonts(w) {
-    if (!document.fonts || !document.fonts.load) return;
-    const text = [w.title, w.desc, w.desc_fr, w.guide, w.guide_fr, w.passage].concat(...w.items.map(x => [x.q, x.fr, x.answer].concat(x.choices || []))).join(' ')
-      + ' 한글원샷 활동지읽기글대화문퀴즈단어장 오늘의목표 이름날짜 대화를글을읽어봐요 돌아보기 잘한만큼별에색칠해요 끝까지스스로해봤어요 선생님한마디 정답 선생님용이에요 AI초안을확인해올린자료예요 0123456789 Objectif Nom Date Lisons Colorie Mot Corrigé Réservé Ébauche';
-    await Promise.race([Promise.all([400, 500, 700, 800].map(wt => document.fonts.load(`${wt} 16px "Pretendard Variable"`, text))), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
-  }
-  async function wsPages(S) {
-    if (S.pages) return S.pages;
-    await wsFonts(S.ws);
-    const L = wsFit(document.createElement('canvas').getContext('2d'), S.ws, S.f);
-    S.pages = L.pages.map((p, i) => wsPaint(p, i, L.pages.length, S.ws, L.k));
-    S.over = L.over ? L.sheets : 0;
-    S.zoom = L.k;
-    return S.pages;
-  }
-  async function wsShow() {
-    const S = aiWsS, box = $('#wsPages');
-    try {
-      const pages = await wsPages(S);
-      if (!box.isConnected || S !== aiWsS) return;
-      const over = $('#wsOver');
-      over.hidden = !S.over;
-      over.textContent = S.over ? t('aiWsOver')(Number(S.f.pages) || 1, S.over) : '';
-      box.dataset.zoom = S.zoom;   // 글자 배율(문제를 찾을 때 볼 값)
-      box.textContent = '';
-      pages.forEach((cv, i) => { cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${S.ws.title} ${t('aiWsPage')(i + 1, pages.length)}`); box.appendChild(cv); });
-    } catch (ex) { console.error('ws_doc', ex); if (box.isConnected) box.textContent = t('aiWsPdfErr'); }
-  }
-  // 쪽 그림(JPEG)을 A4 쪽마다 하나씩 담은 PDF 1.4 파일을 만든다
-  async function wsPdf(S) {
-    const pages = await wsPages(S), jpg = [];
-    for (const cv of pages) {
-      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', WD.Q));
-      if (!blob) throw new Error('toBlob');
-      jpg.push(new Uint8Array(await new Response(blob).arrayBuffer()));
-    }
-    const enc = new TextEncoder(), parts = [], at = [], FIRST = 4, kid = i => FIRST + i * 3;
-    let len = 0;
-    const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
-    const obj = (n, head, data) => { at[n] = len; put(`${n} 0 obj\n${head}\n`); if (data) { put('stream\n'); put(data); put('\nendstream\n'); } put('endobj\n'); };
-    let title = 'FEFF';
-    for (const u of String(S.ws.title)) for (let i = 0; i < u.length; i++) title += u.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase();
-    put('%PDF-1.4\n%âãÏÓ\n');
-    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${kid(i)} 0 R`).join(' ')}] >>`);
-    obj(3, `<< /Title <${title}> /Creator (Hangeul Oneshot) /Producer (Hangeul Oneshot) >>`);
-    pages.forEach((cv, i) => {
-      const n = kid(i), draw = enc.encode('q 595.28 0 0 841.89 0 0 cm /I Do Q');
-      obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`);
-      obj(n + 1, `<< /Length ${draw.length} >>`, draw);
-      obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg[i].length} >>`, jpg[i]);
-    });
-    const size = kid(pages.length), xref = len;
-    let tbl = `xref\n0 ${size}\n0000000000 65535 f \n`;
-    for (let n = 1; n < size; n++) tbl += String(at[n]).padStart(10, '0') + ' 00000 n \n';
-    put(tbl + `trailer\n<< /Size ${size} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
-    return new Blob(parts, { type: 'application/pdf' });
-  }
-  const wsName = w => (String(w.title).replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 60) || 'worksheet') + '.pdf';
-  function wsDownload(blob, name) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  }
-  async function aiWsMake() {
-    const S = aiWsS, F = S.f;
-    S.busy = true; S.err = ''; render(true);
-    try {
-      const r = await api.post({ action: 'ai_ws', code: teacher.code, topic: F.topic, level: F.level, kind: F.kind, pages: Number(F.pages) || 1, who: F.who, expr: F.expr, words: F.words, lang }, 120000);
-      if (aiLogout(r)) return;
-      if (r.ok) { S.ws = r.ws; S.edit = false; S.pages = null; S.left = r.left; window.scrollTo(0, 0); } else S.err = aiMsg(r.error);
-    } catch (ex) { S.err = t('netErr'); }
-    S.busy = false; aiRedraw();
-  }
-  function bindAi() {
-    const rf = $('#aiRecForm');
-    if (rf) {
-      rf.elements.ask.addEventListener('input', e => { aiRecS.ask = e.target.value; });
-      rf.onsubmit = async e => {
-        e.preventDefault(); const S = aiRecS; S.ask = rf.elements.ask.value.trim();
-        if (!S.ask) { $('#aiErr').textContent = t('aiRecNeed'); rf.elements.ask.focus(); return; }
-        S.busy = true; S.err = ''; render(true);
-        try {
-          const r = await api.post({ action: 'ai_rec', code: teacher.code, ask: S.ask, lang }, 120000);
-          if (aiLogout(r)) return;
-          if (r.ok) { S.res = r; S.left = r.left; } else { S.res = null; S.err = aiMsg(r.error); }
-        } catch (ex) { S.err = t('netErr'); }
-        S.busy = false; aiRedraw();
-      };
-    }
-    const wf = $('#aiWsForm');
-    if (wf) {
-      const F = aiWsS.f, el = n => wf.elements[n];
-      wf.querySelectorAll('.cbx').forEach(box => box.dataset.cb === 'topic'
-        ? bindCombo(box, topicItems(), s => t('cbNewTopic')(s))
-        : bindCombo(box, data.groups.map(g => ({ v: g.name, label: g.name, sub: t('nTopics')(g.topics.length) })), s => t('cbNewGroup')(s)));
-      const sync = () => {
-        ['topic', 'group', 'level', 'kind', 'pages', 'who', 'expr', 'words'].forEach(n => { F[n] = String(el(n).value || '').trim(); });
-        $('#w-groupField').hidden = !F.topic || data.topics.some(x => x.name === F.topic);
-      };
-      wf.addEventListener('input', sync); wf.addEventListener('change', sync); sync();
-      wf.onsubmit = e => {
-        e.preventDefault(); sync();
-        const miss = !F.topic ? 'needTopic' : !F.level ? 'needLevel' : '';
-        if (miss) { $('#aiErr').textContent = t(miss); return; }
-        aiWsMake();
-      };
-    }
-    const ed = $('#aiWsEdit');
-    if (ed) {
-      const S = aiWsS, w = S.ws;
-      if ($('#wsPages')) wsShow();
-      // 고친 글은 칠 때마다 초안에 적어 둔다(다시 그려도 사라지지 않게). 보기는 '/'로 나눈다
-      ed.addEventListener('input', e => {
-        const d = e.target.dataset; if (!d) return;
-        if (d.wf) w[d.wf] = e.target.value;
-        else if (d.wk) w.items[Number(d.wi)][d.wk] = d.wk === 'choices' ? e.target.value.split('/').map(x => x.trim()).filter(Boolean) : e.target.value;
-        else return;
-        S.pages = null;   // 문서는 다시 그린다
-      });
-      const sc = $('#w-school'); if (sc) sc.onchange = () => { S.school = sc.value; sc.classList.toggle('empty', !sc.value); };
-      ed.addEventListener('click', async e => {
-        const fail = m => { S.err = m; const x = $('#aiErr'); if (x) x.textContent = m; toast(m); };
-        const ready = () => String(w.title).trim() && (w.items.some(x => String(x.q).trim()) || String(w.passage).trim());
-        const D = e.target.closest('[data-wdel]'); if (D) { w.items.splice(Number(D.dataset.wdel), 1); S.pages = null; render(true); return; }
-        if (e.target.closest('[data-wredo]')) { S.ws = null; S.pages = null; aiWsMake(); return; }
-        if (e.target.closest('[data-wnew]')) { aiWsS = aiWsBlank(); render(); return; }
-        if (e.target.closest('[data-wedit]')) { S.edit = true; S.err = ''; render(); window.scrollTo(0, 0); return; }
-        if (e.target.closest('[data-wdone]')) {
-          if (!ready()) return fail(t('aiWsNeed'));
-          S.edit = false; S.err = ''; render(); window.scrollTo(0, 0); return;
+    if (ed) ed.addEventListener('change', e => { const x = e.target; if (x.dataset.gf === 'ok') mkS.game.items[Number(x.dataset.gi)].ok = x.checked; });
+    const sv = $('#mkSave');
+    if (sv) sv.onsubmit = async e => {
+      e.preventDefault(); const S = mkS, g = S.game, err = $('#mkSaveErr'); err.textContent = '';
+      S.title = sv.elements.title.value.trim(); S.school = sv.elements.school.value;
+      const terms = sv.elements.terms;
+      if (terms && !terms.checked) { err.textContent = t('needTerms'); return; }
+      if (SCHOOLS.length && !S.school) { err.textContent = t('needSchool'); return; }
+      const btn = sv.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = t('uploading');
+      const A = S.ask;
+      try {
+        const r = await api.post({ action: 'make_save', code: teacher.code, game: g, agree: terms ? true : undefined,
+          material: { topic: A.topic, level: A.level, title: S.title || g.title, skills: A.skills, kw: A.goal.replace(/[\/,，?!.]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), school: S.school } });
+        if (r.ok) {
+          if (!teacher.terms) teacher.terms = true;
+          if (Array.isArray(teacher.mine) && r.id) teacher.mine = [r.id].concat(teacher.mine);
+          saveTeacher(teacher); mkS = mkBlank(); await reload(); toast(mt('saved')); location.hash = '#/mine'; return;
         }
-        if (e.target.closest('[data-wpdf]')) {
-          S.busy = 'pdf'; S.err = ''; render(true);
-          try { wsDownload(await wsPdf(S), wsName(w)); toast(t('aiWsPdfDone')); }
-          catch (ex) { console.error('ws_pdf', ex); S.err = t('aiWsPdfErr'); }
-          S.busy = false; aiRedraw();
-          return;
-        }
-        if (!e.target.closest('[data-wsave]')) return;
-        const terms = $('#w-terms'), school = S.school || teacher.school || '', F = S.f;
-        if (SCHOOLS.length && !school) return fail(t('needSchool'));
-        if (terms && !terms.checked) return fail(t('needTerms'));
-        S.busy = true; S.err = ''; render(true);
-        try {
-          const known = data.topics.find(x => x.name === F.topic);
-          // 화면에 보이는 그 문서를 PDF로 만들어 보통 파일 올리기 길로 올린다
-          const r = await api.post({ action: 'upload', code: teacher.code, agree: terms ? true : undefined,
-            material: { topic: F.topic, group: known ? known.group : (F.group || '기타'), level: F.level, title: w.title, desc: w.desc, desc_fr: w.desc_fr, school, type: F.kind === 'quiz' ? '퀴즈' : '활동지' },
-            file: { name: wsName(w), type: 'application/pdf', blob: await wsPdf(S) } });
-          if (aiLogout(r)) return;
-          if (r.ok) {
-            if (!teacher.terms) teacher.terms = true;
-            if (school !== teacher.school) teacher.school = school;
-            if (Array.isArray(teacher.mine) && r.id) teacher.mine = [r.id].concat(teacher.mine);
-            saveTeacher(teacher);
-            const go = topicHref(F.topic, F.level);
-            aiWsS = aiWsBlank();
-            await reload(); toast(t('uploaded')); location.hash = go;
-            return;
-          }
-          if (r.error === 'need_terms') { teacher.terms = false; saveTeacher(teacher); S.err = t('needTerms'); }
-          else if (r.error === 'file_big') S.err = t('fileBig')(FILE_MAX_MB);
-          else S.err = t('aiErr')[r.error] || t('netErr');
-        } catch (ex) { console.error('ws_up', ex); S.err = t('netErr'); }
-        S.busy = false; aiRedraw();
-      });
-    }
+        if (r.error === 'bad_code') { teacher = null; saveTeacher(null); location.hash = '#/login'; return; }
+        if (r.error === 'need_terms') { teacher.terms = false; saveTeacher(teacher); }
+        err.textContent = r.error === 'need_terms' ? t('needTerms') : (mt('err')[r.error] || t('netErr'));
+      } catch (ex) { err.textContent = t('netErr'); }
+      btn.disabled = false; btn.textContent = mt('save');
+    };
+  }
+  function mkClick(e) {
+    if (route()[0] !== 'make' || !mkS.game) return false;
+    const S = mkS, g = S.game;
+    if (e.target.closest('[data-mkedit]')) { const sv = $('#mkSave'); if (sv) { S.title = sv.elements.title.value.trim(); S.school = sv.elements.school.value; } S.edit = true; S.err = ''; render(); return true; }
+    if (e.target.closest('[data-mkdone]')) { S.edit = false; render(); return true; }
+    if (e.target.closest('[data-mkagain]')) { mkGo(); return true; }
+    if (e.target.closest('[data-mknew]')) { const a = S.ask; mkS = mkBlank(); mkS.ask = a; render(); return true; }
+    const D = e.target.closest('[data-mkdel]'); if (D) { g.items.splice(Number(D.dataset.mkdel), 1); render(true); return true; }
+    if (e.target.closest('[data-mkadd]')) { const b = g.items[g.items.length - 1] || {}; g.items.push({ ko: '', t: '', choices: b.choices ? [] : undefined, answer: b.choices ? '' : undefined, ok: b.ok !== undefined ? false : undefined, who: b.who !== undefined ? '' : undefined, group: b.group !== undefined ? '' : undefined }); render(true); return true; }
+    return false;
   }
 
   // 내 자료 삭제(휴먼쌤 2026-10-26 "로그인 후 내가 올린 자료를 '삭제'할 수 있는 기능도 넣어줘"). 한 번 묻고 지운다(이미 지워졌으면 목록만 새로).
@@ -2664,7 +2359,7 @@
   function admMatRow(m) {
     const key = 'm:' + m.id, open = admOpen === key, s = admSt(m), [emo, bg] = TYPE_ICON[m.type] || TYPE_ICON['기타'];
     const badge = s === 'pub' ? '' : `<span class="badge ${s}">${esc(AT[s])}</span>`;
-    const meta = [`${m.topic} · ${m.level}`, m.by, s === 'del' ? AT.del + ' ' + m.deleted : m.date].filter(Boolean).join(' · ');
+    const meta = [[m.topic, m.level].filter(Boolean).join(' · '), (m.skills || []).join(','), m.by, s === 'del' ? AT.del + ' ' + m.deleted : m.date].filter(Boolean).join(' · ');
     return `<div class="arow${open ? ' open' : ''}" data-row="${esc(key)}"><button type="button" class="ah" data-aopen="${esc(key)}" aria-expanded="${open}">`
       + `<span class="ti sm" style="background:${bg}">${emo}</span><span class="tx"><b>${esc(m.title)}</b><small>${esc(meta)}</small></span>${badge}</button>${open ? admMatForm(m) : ''}</div>`;
   }
@@ -2677,6 +2372,9 @@
     return `<form class="aform" id="amForm" data-id="${esc(m.id)}" novalidate autocomplete="off">
       ${comboField('topic', 'am-topic', esc(tk('fTopic')), m.topic, tk('phTopic'))}
       ${comboField('group', 'am-group', `${esc(tk('fGroup'))} <small>${esc(tk('fGroupHint'))}</small>`, '', tk('phGroup'), true)}
+      <div class="f"><span class="lab">${esc(mt('fSkill'))} <small>${esc(mt('fSkillHint'))}</small></span>${skillChecks(m.skills || [])}</div>
+      <div class="f"><label class="lab" for="am-kw">${esc(mt('fKw'))}</label><div class="inp"><input id="am-kw" name="kw" maxlength="80" value="${esc(m.kw || '')}"></div></div>
+      <label class="agree"><input type="checkbox" name="forT"${m.forT ? ' checked' : ''}><span>${esc(mt('fForT'))}</span></label>
       <div class="f"><span class="lab">${esc(tk('fLevel'))}</span><div class="seg3">${LEVEL_KEYS.map(k => `<label class="k-${k}"><input type="radio" name="level" value="${k}"${k === m.level ? ' checked' : ''}><span>${k}<small>${esc(levelDesc(k))}</small></span></label>`).join('')}</div></div>
       <div class="f"><label class="lab" for="am-title">${esc(tk('fTitle'))}</label><div class="inp"><input id="am-title" name="title" maxlength="60" value="${esc(m.title)}"></div></div>
       <div class="f"><span class="lab">${esc(tk('fType'))}</span><div class="tchips">${types.map(x => `<label><input type="radio" name="type" value="${esc(x)}"${x === m.type ? ' checked' : ''}><span>${(TYPE_ICON[x] || TYPE_ICON['기타'])[0]} ${esc(x)}</span></label>`).join('')}</div></div>
@@ -2787,13 +2485,16 @@
         <form id="asNotice" novalidate autocomplete="off"><textarea class="ta" name="notice" maxlength="300" placeholder="${esc(AT.noticePh)}" aria-label="${esc(AT.noticeTitle)}">${esc(s.notice || '')}</textarea>
         <div class="abtns"><button type="submit" class="pri">${esc(AT.save)}</button>${s.notice ? `<button type="button" data-aact="notice_clear">${esc(AT.noticeClear)}</button>` : ''}</div></form></div>
       <div class="apanel"><h3>${esc(AT.statTitle)}</h3><div class="astat">${stats}</div></div>
-      <div class="apanel"><h3>${esc(AT.aiTitle)}</h3><p class="lhint">${esc(admAiLine())}</p></div>`;
+      <div class="apanel"><h3>${esc(mt('admMake'))}</h3><p class="lhint">${esc(mt('admMakeHint'))}</p><p class="lhint"><span class="m">i</span><span>${esc(admAiLine())}</span></p>
+        <form id="asMake" novalidate autocomplete="off"><div class="row2"><div class="f"><label class="lab" for="as-mt">${esc(mt('admMakeT'))}</label><div class="inp"><input id="as-mt" name="mt" type="number" min="0" max="9999" inputmode="numeric" value="${esc(s.make_teacher || '30')}"></div></div>
+        <div class="f"><label class="lab" for="as-ma">${esc(mt('admMakeAll'))}</label><div class="inp"><input id="as-ma" name="ma" type="number" min="0" max="999999" inputmode="numeric" value="${esc(s.make_all || '1000')}"></div></div></div>
+        <div class="abtns"><button type="submit" class="pri">${esc(AT.save)}</button></div></form></div>`;
   }
-  // AI 도우미 이번 달 사용량. 금액은 Claude Opus 5.5 값(입력 100만 토큰 4달러, 출력 20달러)으로 어림한 것
+  // 놀이 만들기 이번 달 사용량(표 ai_usage 모두). 금액은 Claude Opus 5.5 값(입력 100만 토큰 4달러, 출력 20달러)으로 어림한 것
   function admAiLine() {
     const a = adm.ai || {};
-    if (!a.on) return AT.aiOffLine;
-    return AT.aiMonth(a.n || 0, (((a.in || 0) * 4 + (a.out || 0) * 20) / 1e6).toFixed(2));
+    if (!a.on) return mt('admMakeOff');
+    return mt('admMakeNow')(a.n || 0, (((a.in || 0) * 4 + (a.out || 0) * 20) / 1e6).toFixed(2));
   }
 
   function bindAdmin() {
@@ -2820,6 +2521,10 @@
       e.preventDefault(); const v = nf.elements.notice.value.trim();
       await admDo('settings_save', { settings: { notice: v } }, v ? AT.saved : AT.noticeCleared, nf.querySelector('.pri'));
     };
+    const kf = $('#asMake'); if (kf) kf.onsubmit = async e => {
+      e.preventDefault(); const n = x => String(Math.max(0, Math.floor(Number(x) || 0)));
+      await admDo('settings_save', { settings: { make_teacher: n(kf.elements.mt.value), make_all: n(kf.elements.ma.value) } }, AT.saved, kf.querySelector('.pri'));
+    };
   }
   function bindAmForm(f) {
     f.dataset.bound = '1';
@@ -2840,9 +2545,10 @@
       e.preventDefault(); const err = $('#amErr'); err.textContent = '';
       const topic = el('topic').value.trim(), kt = adm.topics.find(x => x.topic === topic);
       const material = { topic, group: kt ? kt.group : (el('group').value.trim() || '기타'), level: el('level').value, title: el('title').value.trim(),
-        type: el('type').value, url: el('url').value.trim(), desc: el('desc').value.trim(), desc_fr: el('desc_fr').value.trim() };
-      const miss = !topic ? 'needTopic' : !material.level ? 'needLevel' : !material.title ? 'needTitle' : !m.file && !material.url ? 'needUrl' : '';
-      if (miss) { err.textContent = tk(miss); return; }
+        type: el('type').value, url: el('url').value.trim(), desc: el('desc').value.trim(), desc_fr: el('desc_fr').value.trim(),
+        skills: checkedOf(f, 'skills'), kw: el('kw').value.trim(), forT: el('forT').checked };
+      const miss = !material.skills.length ? 'needSkill' : !material.level ? 'needLevel' : !material.title ? 'needTitle' : !m.file && !material.url ? 'needUrl' : '';
+      if (miss) { err.textContent = miss === 'needSkill' ? mt('needSkill') : tk(miss); return; }
       if (!m.file) { const lk = linkCheck(material.url); if (lk.lv === 'bad') { err.textContent = lk.msg; return; } }
       await admDo('mat_save', { id: m.id, material }, AT.saved, f.querySelector('.pri'));
     };
@@ -2912,7 +2618,14 @@
     const G = e.target.closest('[data-group]'); if (G) { groupFilter = G.dataset.group; render(true); return; }
     const V = e.target.closest('[data-level]'); if (V) { const p = route(), tq = p[0] === 'q' ? topicByQid(p[1]) : null; history.replaceState(null, '', topicHref(tq ? tq.name : (p[1] || ''), V.dataset.level)); render(true); return; }
     if (e.target.closest('[data-print]')) { window.print(); return; }
-    if (e.target.closest('[data-logout]')) { teacher = null; adm = null; aiRecS = { ask: '', busy: false, res: null, err: '', left: null }; aiWsS = aiWsBlank(); saveTeacher(null); toast(t('logout')); if (location.hash === '#/') render(); else location.hash = '#/'; return; }
+    if (e.target.closest('[data-logout]')) { teacher = null; adm = null; mkS = mkBlank(); saveTeacher(null); toast(t('logout')); if (location.hash === '#/') render(); else location.hash = '#/'; return; }
+    // 조건으로 찾기(2026-11-27): 칸마다 여럿 고름(같은 칸 안은 '또는', 칸끼리는 '그리고'), 첫 화면 배울 것 카드 → 그 배울 것만 고른 찾기
+    const FX = e.target.closest('[data-fx]'); if (FX) { const k = FX.dataset.fx, v = FX.dataset.v;
+      if (k === 'forT') fs.forT = !fs.forT; else if (!v) fs[k] = []; else fs[k] = fs[k].includes(v) ? fs[k].filter(x => x !== v) : fs[k].concat(v);
+      drawFind(); return; }
+    if (e.target.closest('[data-fclr]')) { fs = fsBlank(); render(true); return; }
+    const FSK = e.target.closest('[data-fskill]'); if (FSK) { fs = fsBlank(); fs.s = [FSK.dataset.fskill]; location.hash = '#/find'; return; }
+    if (mkClick(e)) return;
     const LV = e.target.closest('[data-leave]'); if (LV) { leaveAccount(LV); return; }
     if (admClick(e)) return;
     const D = e.target.closest('[data-del]'); if (D) { e.preventDefault(); delMat(D); return; }
@@ -2932,6 +2645,7 @@
   });
   document.addEventListener('input', e => {
     if (e.target && e.target.id === 'libQ') { libQ = e.target.value; drawLib(); }
+    if (e.target && e.target.id === 'fQ') { fs.q = e.target.value; drawFind(true); }
     if (e.target && e.target.id === 'mgQ') { admQ[e.target.dataset.k] = e.target.value; drawAdmList(); }
   });
 
@@ -2953,9 +2667,10 @@
       if (!teacher) return;
       if (r.ok) {
         teacher = Object.assign({}, teacher, { name: r.teacher.name, school: r.teacher.school, favs: Array.isArray(r.favs) ? r.favs : (teacher.favs || []), admin: !!r.admin,
-          mine: Array.isArray(r.mine) ? r.mine : teacher.mine, terms: !!r.terms, ai: !!r.ai });
+          mine: Array.isArray(r.mine) ? r.mine : teacher.mine, terms: !!r.terms, make: r.make || null });
+        delete teacher.ai;
         saveTeacher(teacher);
-        if (['t', 'q', 'fav', 'mine', 'admin', 'ai'].includes(route()[0] || '')) render(true);
+        if (['t', 'q', 'fav', 'mine', 'admin', 'make', 'find'].includes(route()[0] || '')) render(true);
       } else if (r.error === 'bad_code') { teacher = null; saveTeacher(null); render(true); }
     } catch (e) {}
   }

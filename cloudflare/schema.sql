@@ -43,8 +43,12 @@ CREATE TABLE IF NOT EXISTS materials (
   teacher_id INTEGER,                      -- 올린 교사 번호(주인 가리기)
   date       TEXT NOT NULL DEFAULT '',     -- 올린 날짜
   pub        INTEGER NOT NULL DEFAULT 1,   -- 0 = 숨김(시트 공개 칸 N)
-  deleted    TEXT                          -- 지운 날짜
+  deleted    TEXT,                         -- 지운 날짜
+  skills     TEXT NOT NULL DEFAULT '',     -- 배울 것(2026-11-27) ',낱말,말하기,'. 이미 있는 D1: migrate/20261127-*-add.sql
+  kw         TEXT NOT NULL DEFAULT '',     -- 찾기용 자유 낱말(2026-11-27)
+  for_t      INTEGER NOT NULL DEFAULT 0    -- 1 = 교사용 자료(2026-11-27)
 );
+-- 자료의 topic(소주제 = 상황 장면)은 2026-11-27부터 비어 있어도 된다(배울 것만 있는 자료). 소주제는 관리자만 만든다.
 CREATE INDEX IF NOT EXISTS materials_file ON materials (file_key);
 CREATE INDEX IF NOT EXISTS materials_teacher ON materials (teacher_id);
 

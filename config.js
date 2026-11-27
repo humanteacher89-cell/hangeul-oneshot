@@ -21,7 +21,21 @@ window.ONESHOT_CONFIG = {
   // 2026-10-24 휴먼쌤 "유형은 읽기 쓰기 이건 유형이 아니지. 딱 분류해서 게임/학습지/영상/퀴즈/기타 이렇게만 해줘"
   // 2026-10-25 휴먼쌤 "아 아니야 '활동지'가 맞아" → 학습지를 활동지로(자료 제목 '활동지: …'와 맞게)
   // 2026-10-25 휴먼쌤 "분류기준에 '게임' 대신 '앱'으로 수정해줘"
-  TYPES: ["앱", "활동지", "영상", "퀴즈", "기타"],
+  // 2026-11-27 '놀이' = 놀이 만들기로 만든 자료(선생님 탭)
+  TYPES: ["앱", "놀이", "활동지", "영상", "퀴즈", "기타"],
+
+  // 배울 것(2026-11-27 휴먼쌤 "B로"): 고정 목록, 자료마다 하나 이상 고른다. key는 서버 cloudflare/server/app.js SKILLS와 같게 — 바꾸면 함께 고친다
+  SKILLS: [
+    { key: "한글", fr: "Hangeul", en: "Hangeul", emo: "ㄱ" },
+    { key: "낱말", fr: "Vocabulaire", en: "Vocabulary", emo: "🔤" },
+    { key: "문법", fr: "Grammaire", en: "Grammar", emo: "🧩" },
+    { key: "듣기", fr: "Écoute", en: "Listening", emo: "🎧" },
+    { key: "말하기", fr: "Oral", en: "Speaking", emo: "💬" },
+    { key: "읽기", fr: "Lecture", en: "Reading", emo: "📖" },
+    { key: "쓰기", fr: "Écriture", en: "Writing", emo: "✏️" },
+    { key: "한자", fr: "Hanja", en: "Hanja", emo: "漢" },
+    { key: "문화", fr: "Culture", en: "Culture", emo: "🎎" }
+  ],
 
   // 소속 학교(가입·자료 올리기에서 고른다). 처음엔 XR개발부 '프랑스 한글학교 로비'의 17곳(휴먼쌤 2026-10-06 결정)이었고,
   // 2026-10-24 휴먼쌤 "아직 리옹 학교가 남아있어 빼야돼"로 리옹 에콜리움을 빼 16곳이었다가,

@@ -11,8 +11,10 @@
 //   전체 300번이 넘으면 그 10분 안에 틀린 적이 있는 기기만 막는다(2026-11-17 — 남이 쏟아부은 실패로 처음 들어오는 선생님까지 막히지 않게).
 // Google Play 정책(2026-11-04): POST /api {action:'report', id, reason, text} 자료 신고(로그인 없이) · {action:'leave', code, confirm:true} 계정 삭제 ·
 //   올리기는 이용 규칙에 동의한 교사만(teachers.terms_at, 아직이면 agree:true를 함께 보내 동의를 적는다).
-// AI 도우미(2026-11-05): POST /api {action:'ai_rec'|'ai_fill'|'ai_ws', code, ...} — 로그인한 교사만. 내용은 ./ai.js
-import { aiAction } from './ai.js';
+// AI 도우미(2026-11-05)는 2026-11-27 휴먼쌤 "지금 있는 AI 도우미는 삭제해줘"로 뺐다(되살리려면 커밋 ce641a7의 server/ai.js).
+// 수업 놀이 만들기(2026-11-27): POST /api {action:'make'|'make_save', code, ...} — 로그인한 교사만, 한 달 횟수 제한. 내용은 ./make.js
+// 자료 칸(2026-11-27 휴먼쌤 "B로"): 상황(소주제 · 대주제, 관리자만 만든다) · 배울 것(skills, 고정 목록 여럿) · 수준 · 자료 꼴(type) · 낱말(kw, 찾기용) · 교사용(for_t)
+import { makeAction, makeLeft } from './make.js';
 
 const FILE_MAX_MB = 10;   // index.html의 FILE_MAX_MB·FILE_EXT와 같게
 const FILE_EXT = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'html', 'htm'];   // HTML은 2026-11-05 휴먼쌤 "넣어줘"
@@ -25,7 +27,11 @@ const HTML_CSP = "sandbox allow-scripts allow-modals allow-popups allow-download
 const FAIL_LIMIT = 30, FAIL_ALL = 300, FAIL_WINDOW_MS = 600000;
 const FAV_MAX = 500;
 export const LEVEL_KEYS = ['하', '중', '상'];   // config.js LEVELS와 같게
-const SETTING_KEYS = { join_code: 40, notice: 300 };   // 관리자 화면에서 고치는 설정과 글자 수 한도
+const SETTING_KEYS = { join_code: 40, notice: 300, make_teacher: 4, make_all: 6 };   // 관리자 화면에서 고치는 설정과 글자 수 한도(make_* = 놀이 만들기 한 달 횟수: 교사별 · 전체)
+// 배울 것(2026-11-27): config.js SKILLS · make.js와 같게. 표에는 ',낱말,말하기,'처럼 앞뒤 쉼표로 둔다(LIKE '%,낱말,%'로 찾게)
+export const SKILLS = ['한글', '낱말', '문법', '듣기', '말하기', '읽기', '쓰기', '한자', '문화'];
+export const skillsIn = v => { const a = (Array.isArray(v) ? v : String(v || '').split(',')).map(s => String(s).trim()).filter((s, i, x) => SKILLS.includes(s) && x.indexOf(s) === i); return a.length ? ',' + a.join(',') + ',' : ''; };
+const skillsOut = s => String(s || '').split(',').filter(Boolean);
 const REPORT_REASONS = ['inappropriate', 'privacy', 'copyright', 'person', 'other'];   // index.html RP_REASONS와 같게
 const REPORT_LIMIT = 10, REPORT_ALL = 200;   // 신고 도배 막기: 기기별·전체, FAIL_WINDOW_MS(10분) 안에
 
@@ -111,7 +117,7 @@ async function readAll(env, origin) {
   const [st, tp, mt] = await db.batch([
     db.prepare("SELECT key, value FROM settings WHERE key NOT IN ('join_code', 'qid_seq') ORDER BY rowid"),
     db.prepare('SELECT topic, fr, grp, ord, icon, qid FROM topics ORDER BY rowid'),
-    db.prepare('SELECT id, grp, topic, level, title, type, url, descr, descr_fr, minutes, school, by_name, date FROM materials WHERE deleted IS NULL AND pub = 1 ORDER BY rowid')
+    db.prepare('SELECT id, grp, topic, level, title, type, url, descr, descr_fr, minutes, school, by_name, date, skills, kw, for_t FROM materials WHERE deleted IS NULL AND pub = 1 ORDER BY rowid')
   ]);
   const settings = {};
   st.results.forEach(r => { if (r.key && !HIDDEN_SETTINGS.includes(r.key)) settings[r.key] = String(r.value == null ? '' : r.value); });
@@ -120,7 +126,8 @@ async function readAll(env, origin) {
     topics: tp.results.map(r => ({ topic: r.topic, fr: r.fr, group: r.grp, order: r.ord == null ? '' : r.ord, icon: r.icon, qid: r.qid == null ? '' : r.qid })),
     materials: mt.results.map(r => ({ id: r.id, group: r.grp, topic: r.topic, level: r.level, title: r.title, type: r.type,
       url: r.url.startsWith('/') ? origin + r.url : r.url, desc: r.descr, desc_fr: r.descr_fr || '', minutes: r.minutes == null ? '' : r.minutes,
-      school: r.school, by: String(r.school).trim() === '휴먼쌤' ? '' : r.by_name, date: r.date, pub: '' })),
+      school: r.school, by: String(r.school).trim() === '휴먼쌤' ? '' : r.by_name, date: r.date, pub: '',
+      skills: skillsOut(r.skills), kw: r.kw || '', forT: r.for_t === 1 })),
     updatedAt: new Date().toISOString()
   };
 }
@@ -134,7 +141,8 @@ export async function handleGo(request, env, id) {
     const m = await env.DB.prepare('SELECT m.url, m.pub, m.deleted, m.topic, m.level, t.qid FROM materials m LEFT JOIN topics t ON t.topic = m.topic WHERE m.id = ?1')
       .bind(String(id || '').slice(0, 40)).first();
     if (!m) return to(home);
-    if (m.pub === 1 && !m.deleted && /^(https?:\/\/|\/f\/)/i.test(m.url)) return to(m.url.startsWith('/') ? u.origin + m.url : m.url);
+    if (m.pub === 1 && !m.deleted && /^(https?:\/\/|\/f\/|\/play\/)/i.test(m.url)) return to(m.url.startsWith('/') ? u.origin + m.url : m.url);
+    if (!m.topic) return to(home);
     const lv = LEVEL_KEYS.indexOf(m.level) + 1;
     return to(home + (m.qid != null ? `#/q/${m.qid}${lv ? '/' + lv : ''}` : `#/t/${encodeURIComponent(m.topic)}${m.level ? '/' + encodeURIComponent(m.level) : ''}`));
   } catch (e) {
@@ -176,13 +184,13 @@ async function post(request, env, origin) {
   if (b.action === 'login') {
     const r = { ok: true, teacher: { name: tc.name, school: tc.school }, favs: await favList(env, tc.id), mine: await mineList(env, tc), terms: !!tc.terms_at };
     if (tc.is_admin) r.admin = true;   // 화면이 관리자 입구를 보여 줄 뿐, 관리자 동작은 요청마다 다시 확인한다
-    if (env.ANTHROPIC_API_KEY) r.ai = true;   // 키를 넣기 전에는 화면에 AI 입구가 보이지 않는다
+    if (env.ANTHROPIC_API_KEY) r.make = await makeLeft(env, tc);   // 놀이 만들기: 이번 달 남은 횟수(키를 넣기 전에는 입구가 보이지 않는다)
     return json(r);
   }
   if (isAdmin) return tc.is_admin ? admin(env, b, tc, origin) : json({ ok: false, error: 'not_admin' }, 403);
   if (b.action === 'fav') return fav(env, b, tc);
   if (b.action === 'upload') return upload(env, request, b, tc, !!meta);
-  if (b.action === 'ai_rec' || b.action === 'ai_fill' || b.action === 'ai_ws') return aiAction(env, request, b, tc, !!meta);
+  if (b.action === 'make' || b.action === 'make_save') return makeAction(env, b, tc);
   if (b.action === 'delete' || b.action === 'hide') return remove(env, b, tc, b.action);
   if (b.action === 'leave') return leave(env, b, tc);
   return no('unknown');
@@ -228,7 +236,7 @@ async function join(env, b, who) {
     try {
       await env.DB.prepare('INSERT INTO teachers (name, name_key, school, code_hash, joined, terms_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)')   // 가입 화면에서 이용 규칙에도 동의한다
         .bind(name, key, school, await codeHash(env, code), today()).run();
-      return json({ ok: true, teacher: { name, school }, code, ai: !!env.ANTHROPIC_API_KEY });
+      return json({ ok: true, teacher: { name, school }, code });
     } catch (e) {
       const msg = String(e && e.message);
       if (/name_key/.test(msg)) return no('dup_name');
@@ -239,9 +247,15 @@ async function join(env, b, who) {
 }
 const newCode = () => String(10000000 + rand(90000000));   // 로그인 코드 8자리
 
-// 소주제가 표에 없으면 만든다(올리기·자료 고치기·되살리기에서, 2차 '새 소주제 자동 등록'). 그 소주제의 대주제를 돌려준다.
-// 새 소주제는 맨 뒤 순서(같은 대주제 안에서도 맨 뒤)로 들어간다.
+// 소주제가 표에 없으면 만든다(관리자 자료 고치기·되살리기에서). 그 소주제의 대주제를 돌려준다. 상황 없음('')이면 대주제도 ''.
+// 새 소주제는 맨 뒤 순서(같은 대주제 안에서도 맨 뒤)로 들어간다. 교사 올리기는 2026-11-27부터 새 소주제를 만들지 않는다(topicGroup).
+async function topicGroup(env, topic) {
+  if (!topic) return '';
+  const have = await env.DB.prepare('SELECT grp FROM topics WHERE topic = ?1').bind(topic).first();
+  return have ? have.grp : null;
+}
 async function ensureTopic(env, topic, group) {
+  if (!topic) return '';
   const have = await env.DB.prepare('SELECT grp FROM topics WHERE topic = ?1').bind(topic).first();
   if (have) return have.grp;
   const g = str(group, 40) || '기타';
@@ -278,8 +292,9 @@ async function termsOk(env, b, tc) {
 async function upload(env, request, b, tc, isFile) {
   if (!(await termsOk(env, b, tc))) return no('need_terms');
   const m = b.material || {};
-  const topic = str(m.topic, 60), level = str(m.level, 10), title = str(m.title, 60);
-  if (!title || !topic || !LEVEL_KEYS.includes(level)) return no('missing');   // 레벨은 하·중·상만(2026-10-31)
+  const topic = str(m.topic, 60), level = str(m.level, 10), title = str(m.title, 60), skills = skillsIn(m.skills);
+  if (!title || !skills || !LEVEL_KEYS.includes(level)) return no('missing');   // 레벨은 하·중·상만(2026-10-31). 배울 것은 하나 이상, 상황은 없어도 된다(2026-11-27)
+  if ((await topicGroup(env, topic)) === null) return no('bad_topic');            // 상황은 관리자가 만든 것에서만 고른다
   let url = str(m.url, 2000), fileKey = null;
   if (isFile) {
     const f = b.file || {};
@@ -301,21 +316,21 @@ async function upload(env, request, b, tc, isFile) {
     catch (e) { console.error('file_put', e && e.stack || e); return no('file_save'); }
     url = '/f/' + fileKey;
   } else if (!/^https?:\/\//i.test(url)) return no('missing');
-  return addMaterial(env, tc, Object.assign({}, m, { topic, level, title }), url, fileKey);
+  return addMaterial(env, tc, Object.assign({}, m, { topic, level, title, skills }), url, fileKey);
 }
 
-// 자료 표에 한 줄 더하기(링크·올린 파일 공통). 실패하면 보관함에 넣어 둔 파일을 지운다
-async function addMaterial(env, tc, m, url, fileKey) {
+// 자료 표에 한 줄 더하기(링크·올린 파일·만든 놀이 공통). 실패하면 보관함에 넣어 둔 파일을 지운다
+export async function addMaterial(env, tc, m, url, fileKey) {
   const { topic, level, title } = m;
   let id = 'm' + Date.now().toString(36), grp;
-  try { grp = await ensureTopic(env, topic, m.group); }
+  try { grp = (await topicGroup(env, topic)) || ''; }
   catch (e) { if (fileKey) await env.FILES.delete(fileKey).catch(() => {}); throw e; }
   for (let i = 0; i < 4; i++) {
     try {
-      await env.DB.prepare('INSERT INTO materials (id, grp, topic, level, title, type, url, file_key, descr, descr_fr, minutes, school, by_name, teacher_id, date, pub) ' +
-        'VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 1)')
+      await env.DB.prepare('INSERT INTO materials (id, grp, topic, level, title, type, url, file_key, descr, descr_fr, minutes, school, by_name, teacher_id, date, pub, skills, kw, for_t) ' +
+        'VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 1, ?16, ?17, ?18)')
         .bind(id, grp, topic, level, title, str(m.type, 20), url, fileKey, str(m.desc, 80), str(m.desc_fr, 120), Number(m.minutes) || null,
-          str(m.school, 60) || tc.school || '', tc.name, tc.id, today()).run();
+          str(m.school, 60) || tc.school || '', tc.name, tc.id, today(), skillsIn(m.skills), str(m.kw, 80), m.forT ? 1 : 0).run();
       return json({ ok: true, id });
     } catch (e) {
       if (!/UNIQUE/i.test(String(e && e.message)) || i === 3) { if (fileKey) await env.FILES.delete(fileKey).catch(() => {}); throw e; }
@@ -414,7 +429,7 @@ const ADMIN = {
     const [st, tp, mt, tc, rp, ai] = await db.batch([
       db.prepare('SELECT key, value FROM settings ORDER BY rowid'),
       db.prepare('SELECT topic, fr, grp, ord, icon, qid FROM topics ORDER BY rowid'),
-      db.prepare('SELECT id, grp, topic, level, title, type, url, file_key, descr, descr_fr, school, by_name, teacher_id, date, pub, deleted FROM materials ORDER BY rowid'),
+      db.prepare('SELECT id, grp, topic, level, title, type, url, file_key, descr, descr_fr, school, by_name, teacher_id, date, pub, deleted, skills, kw, for_t FROM materials ORDER BY rowid'),
       db.prepare('SELECT t.id, t.name, t.school, t.joined, t.active, t.is_admin, (SELECT COUNT(*) FROM materials m WHERE m.deleted IS NULL AND ' +
         '(m.teacher_id = t.id OR (m.teacher_id IS NULL AND m.by_name = t.name))) AS n FROM teachers t ORDER BY t.id'),
       db.prepare('SELECT r.id, r.material_id, r.reason, r.text, r.date, r.done, m.title, m.topic, m.level, m.url, m.by_name, m.pub, m.deleted ' +
@@ -430,7 +445,7 @@ const ADMIN = {
       materials: mt.results.map(r => ({ id: r.id, group: r.grp, topic: r.topic, level: r.level, title: r.title, type: r.type,
         url: r.url.startsWith('/') ? origin + r.url : r.url, file: !!r.file_key || r.url.startsWith('/f/'), gone: r.url.startsWith('/f/') && !r.file_key,   // gone: 지울 때 파일도 지운 자료(2026-11-17)
         desc: r.descr, desc_fr: r.descr_fr || '', school: r.school, by: r.by_name,
-        teacherId: r.teacher_id, date: r.date, pub: r.pub === 1, deleted: r.deleted || '' })),
+        teacherId: r.teacher_id, date: r.date, pub: r.pub === 1, deleted: r.deleted || '', skills: skillsOut(r.skills), kw: r.kw || '', forT: r.for_t === 1 })),
       teachers: tc.results.map(r => ({ id: r.id, name: r.name, school: r.school, joined: r.joined, active: r.active === 1, admin: r.is_admin === 1, n: r.n })),
       reports: rp.results.map(r => ({ id: r.id, materialId: r.material_id, reason: r.reason, text: r.text, date: r.date, done: r.done || '', title: r.title || '', topic: r.topic || '', level: r.level || '',
         url: r.url ? (r.url.startsWith('/') ? origin + r.url : r.url) : '', by: r.by_name || '', pub: r.pub === 1 && !r.deleted }))
@@ -456,13 +471,14 @@ const ADMIN = {
     const db = env.DB, m = b.material || {};
     const row = await db.prepare('SELECT id, url, file_key, descr_fr FROM materials WHERE id = ?1').bind(str(b.id, 40)).first();
     if (!row) return no('not_found');
-    const topic = str(m.topic, 60), level = str(m.level, 10), title = str(m.title, 60);
-    if (!topic || !title || !LEVEL_KEYS.includes(level)) return no('missing');
+    const topic = str(m.topic, 60), level = str(m.level, 10), title = str(m.title, 60), skills = skillsIn(m.skills);
+    if (!title || !skills || !LEVEL_KEYS.includes(level)) return no('missing');
     let url = row.url;
-    if (!row.file_key && !String(row.url).startsWith('/f/')) { url = str(m.url, 2000); if (!/^https?:\/\//i.test(url)) return no('bad_url'); }   // 파일이 지워진 자료(2026-11-17)도 링크를 바꾸지 않는다
+    const keepUrl = row.file_key || String(row.url).startsWith('/f/') || String(row.url).startsWith('/play/');   // 올린 파일 · 만든 놀이 · 파일이 지워진 자료(2026-11-17)는 링크를 바꾸지 않는다
+    if (!keepUrl) { url = str(m.url, 2000); if (!/^https?:\/\//i.test(url)) return no('bad_url'); }
     const grp = await ensureTopic(env, topic, m.group);
-    await db.prepare('UPDATE materials SET grp = ?2, topic = ?3, level = ?4, title = ?5, type = ?6, url = ?7, descr = ?8, descr_fr = ?9 WHERE id = ?1')
-      .bind(row.id, grp, topic, level, title, str(m.type, 20), url, str(m.desc, 80), m.desc_fr === undefined ? (row.descr_fr || '') : str(m.desc_fr, 120)).run();
+    await db.prepare('UPDATE materials SET grp = ?2, topic = ?3, level = ?4, title = ?5, type = ?6, url = ?7, descr = ?8, descr_fr = ?9, skills = ?10, kw = ?11, for_t = ?12 WHERE id = ?1')
+      .bind(row.id, grp, topic, level, title, str(m.type, 20), url, str(m.desc, 80), m.desc_fr === undefined ? (row.descr_fr || '') : str(m.desc_fr, 120), skills, str(m.kw, 80), m.forT ? 1 : 0).run();
     return ok();
   },
   // 숨김/보이기(공개 칸). 지운 자료도 칸은 바뀌지만 되살리기 전에는 보이지 않는다

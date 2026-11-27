@@ -40,24 +40,24 @@ const l1 = await post({ action: 'login', code: ' ' + c1 + ' ' });
 ok(l1.ok && l1.teacher.school === '파리 한글학교' && Array.isArray(l1.favs) && l1.favs.length === 0, '새 코드로 로그인(앞뒤 띄어쓰기 무시), 즐겨찾기 빈 목록');
 
 console.log('올리기');
-const G = '시험대' + tag, T0 = '시험링크' + tag;   // 시험 대주제·소주제(올리면 새 소주제로 자동 등록된다)
-const mat = { group: G, topic: T0, level: '하', title: '시험 링크 ' + tag, type: '앱', url: 'https://example.org/' + tag, desc: '한 줄', minutes: 0, school: '보르도 한글학교' };
+const G = '시험대' + tag, T0 = '시험링크' + tag;   // 시험 대주제 · 표에 없는 소주제(2026-11-27부터 교사 올리기는 소주제를 만들지 않는다 — 상황은 비워도 되고, 배울 것은 하나 이상)
+const mat = { topic: '', skills: ['낱말', '말하기', '없는것'], kw: '시험낱말' + tag, level: '하', title: '시험 링크 ' + tag, type: '앱', url: 'https://example.org/' + tag, desc: '한 줄', minutes: 0, school: '보르도 한글학교' };
 ok((await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { url: 'ftp://x' }) })).error === 'missing', 'https 아닌 링크 → missing');
 ok((await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { title: '' }) })).error === 'missing', '제목 없음 → missing');
 ok((await post({ action: 'upload', code: 'nope', material: mat })).error === 'bad_code', '틀린 코드로 올리기 → bad_code');
+ok((await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { skills: ['없는것'] }) })).error === 'missing', '배울 것 없음(모르는 이름만) → missing');
+ok((await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { topic: T0 }) })).error === 'bad_topic', '표에 없는 소주제로 올리기 → bad_topic(교사는 소주제를 만들지 않음)');
 const u1 = await post({ action: 'upload', code: c1, material: mat });
 ok(u1.ok && /^m[0-9a-z]+$/.test(u1.id), '링크 올리기 → id');
 d = await data();
 const m1 = d.materials.find(m => m.id === u1.id);
 ok(m1 && m1.by === '시험' + tag && m1.school === '보르도 한글학교' && m1.level === '하' && m1.date.length === 10, '읽기에 올린이·학교·레벨·날짜가 맞게 나옴');
-ok(d.topics.some(x => x.topic === T0 && x.group === G) && m1.group === G, '표에 없는 소주제로 올리면 소주제가 생김(대주제 그대로)');
+ok(m1.topic === '' && m1.group === '' && m1.skills.join() === '낱말,말하기' && m1.kw === '시험낱말' + tag && m1.forT === false && !d.topics.some(x => x.topic === T0), '상황 없는 자료 · 배울 것(모르는 이름은 버림) · 낱말 · 교사용이 읽기에 나옴, 소주제는 생기지 않음');
 
 console.log('짧은 QR 번호·자료 QR 넘기기·내 자료(2026-10-31)');
 const qids = d.topics.map(x => Number(x.qid));
 ok(qids.every(q => Number.isInteger(q) && q > 0) && new Set(qids).size === qids.length, '소주제마다 고정 번호(qid), 겹치지 않음');
 ok(!('qid_seq' in d.settings) && !('join_code' in d.settings), '공개 설정에 qid_seq·가입 코드 없음');
-const q0 = Number(d.topics.find(x => x.topic === T0).qid);
-ok(q0 === Math.max(...qids), '새 소주제는 가장 큰 번호');
 ok((await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { level: '최상' }) })).error === 'missing', '하·중·상 아닌 레벨로 올리기 → missing');
 const go = async id => { const r = await fetch(base.replace(/\/$/, '') + '/go/' + encodeURIComponent(id), { redirect: 'manual' }); return { s: r.status, to: r.headers.get('location') || '' }; };
 let g1 = await go(u1.id);
@@ -128,7 +128,7 @@ ok((await post({ action: 'hide', code: c1, id: u1.id })).ok, '옛 숨기기');
 d = await data();
 ok(!d.materials.some(m => m.id === u1.id), '숨긴 자료도 읽기에서 빠짐');
 g1 = await go(u1.id);
-ok(g1.s === 302 && g1.to === base.replace(/\/$/, '') + '/#/q/' + q0 + '/1', '/go/<숨긴 자료> → 그 소주제·레벨 짧은 주소(#/q/번호/1)');
+ok(g1.s === 302 && g1.to === base.replace(/\/$/, '') + '/', '/go/<숨긴 자료 · 상황 없음> → 첫 화면(2026-11-27)');
 ok((await post({ action: 'delete', code: c1, id: u1.id })).ok, '숨긴 자료 삭제(시험 자료 치우기)');
 ok((await post({ action: 'nope', code: c1 })).error === 'unknown', '모르는 동작 → unknown');
 
@@ -165,113 +165,68 @@ const j3b = await post({ action: 'join', joinCode, name: '시험셋째' + tag, s
 ok(j3b.ok, '탈퇴한 이름으로 다시 가입할 수 있음');
 ok((await post({ action: 'delete', code: c1, id: uR.id })).ok, '신고 시험 자료 치우기');
 
-// AI 도우미(2026-11-05): 가짜 Anthropic API(test/fake-anthropic.mjs)가 켜져 있고 AI_FAKE에 그 주소를 주었을 때만. 실제 Claude는 부르지 않는다
+// 놀이 만들기(2026-11-27): 가짜 Anthropic API(test/fake-anthropic.mjs)가 켜져 있고 AI_FAKE에 그 주소를 주었을 때만. 실제 Claude는 부르지 않는다
 const FAKE = String(process.env.AI_FAKE || '').replace(/\/$/, '');
 if (FAKE) {
-  console.log('AI 도우미');
+  console.log('놀이 만들기');
   const fakeLog = async () => (await (await fetch(FAKE + '/__log')).json());
   const lastMsg = async () => (await fakeLog()).log.filter(x => x.path === '/v1/messages').pop();
-  const clearLog = () => fetch(FAKE + '/__clear', { method: 'POST' });
   const jA = await post({ action: 'join', joinCode, name: '시험AI' + tag, school: '파리 한글학교', agree: true });
   const cA = jA.code;
-  ok(jA.ok && jA.ai === true && (await post({ action: 'login', code: cA })).ai === true, '가입·로그인 응답에 ai 표시');
-  ok((await post({ action: 'ai_rec', code: 'nope', ask: 'x' })).error === 'bad_code', '틀린 코드로 AI → bad_code');
-  ok((await post({ action: 'ai_rec', code: cA, ask: '  ' })).error === 'missing', '빈 수업 내용 → missing');
-  const uA = await post({ action: 'upload', code: cA, material: Object.assign({}, mat, { topic: '카페', title: '시험 AI 자료 ' + tag, url: 'https://example.org/ai/' + tag, desc_fr: 'Description ' + tag }) });
-  d = await data();
-  ok(uA.ok && d.materials.find(m => m.id === uA.id).desc_fr === 'Description ' + tag, '프랑스어 설명이 저장되어 자료에 나옴');
-  await clearLog();
-  const rec = await post({ action: 'ai_rec', code: cA, ask: '카페 수업, 어린이 초급', lang: 'ko' });
-  ok(rec.ok && rec.picks.length === 1 && d.materials.some(m => m.id === rec.picks[0].id) && rec.intro && rec.gap, '자료 추천: 목록에 없는 id·겹친 id는 빠지고 까닭이 옴');
-  ok(typeof rec.left === 'number' && rec.left === 19, '오늘 남은 횟수가 옴');
-  let lm = await lastMsg();
-  ok(lm.body.model === 'claude-opus-5-5' && lm.body.fallbacks === 'default' && /server-side-fallback-2026-07-01/.test(lm.beta) && lm.version.length === 10, '요청: 모델 · 거절 대체(fallbacks) · API 버전');
-  ok(lm.body.output_config.effort === 'low' && lm.body.output_config.format.type === 'json_schema' && !('temperature' in lm.body) && !('thinking' in lm.body), '요청: effort low · JSON 형식 · 쓰지 않는 값 없음');
-  const allObjStrict = s => !s || typeof s !== 'object' || ((s.type !== 'object' || s.additionalProperties === false && Object.keys(s.properties).every(k => s.required.includes(k))) && Object.values(s.properties || {}).every(allObjStrict) && allObjStrict(s.items));
+  const la0 = await post({ action: 'login', code: cA });
+  ok(jA.ok && la0.make && la0.make.left === la0.make.cap && la0.make.cap > 0, '로그인 응답에 이번 달 남은 횟수(make)');
+  ok((await post({ action: 'ai_rec', code: cA, ask: 'x' })).error === 'unknown' && (await post({ action: 'ai_fill', code: cA, url: 'https://example.org/' })).error === 'unknown', '옛 AI 도우미 동작은 없어짐(unknown)');
+  const ask = { age: 'kid7', level: '하', topic: '', skills: ['낱말', '말하기'], goal: '얼마예요', minutes: 10, place: 'class', group: 'all', mean: 'fr', tpl: '', more: '' };
+  ok((await post({ action: 'make', code: 'nope', ask })).error === 'bad_code', '틀린 코드로 만들기 → bad_code');
+  ok((await post({ action: 'make', code: cA, ask: Object.assign({}, ask, { skills: [] }) })).error === 'missing', '배울 것 없음 → missing');
+  ok((await post({ action: 'make', code: cA, ask: Object.assign({}, ask, { age: 'baby' }) })).error === 'missing', '모르는 학습자 → missing');
+  const mk = await post({ action: 'make', code: cA, ask });
+  ok(mk.ok && mk.game && mk.game.tpl === 'quiz' && mk.game.items.length === 5 && mk.game.items.every(x => x.choices.includes(x.answer)) && mk.game.mean === 'fr', '놀이 초안(틀 · 조각 · 답이 보기 안에)');
+  ok(mk.make.left === la0.make.left - 1, '만들면 남은 횟수가 하나 줄어듦');
+  const lm = await lastMsg(), asked = lm.body.messages[0].content;
+  ok(lm.body.model === 'claude-opus-5-5' && lm.body.fallbacks === 'default' && lm.body.output_config.effort === 'medium' && lm.body.output_config.format.type === 'json_schema' && !('temperature' in lm.body) && !('thinking' in lm.body), '요청: 모델 · 거절 대체 · effort medium · JSON 형식');
+  ok(/7~9살/.test(asked) && /프랑스어/.test(asked) && /얼마예요/.test(asked) && /맡기기/.test(asked) && /낱말, 말하기/.test(asked), '요청에 학습자 · 뜻 언어 · 목표 표현 · 틀 맡기기 · 배울 것');
+  const allObjStrict = sc => !sc || typeof sc !== 'object' || ((sc.type !== 'object' || sc.additionalProperties === false && Object.keys(sc.properties).every(k => sc.required.includes(k))) && Object.values(sc.properties || {}).every(allObjStrict) && allObjStrict(sc.items));
   ok(allObjStrict(lm.body.output_config.format.schema), '응답 형식: 모든 객체 additionalProperties false · 모든 칸 required');
+  const mk2 = await post({ action: 'make', code: cA, ask: Object.assign({}, ask, { tpl: 'match' }) });
+  ok(mk2.ok && mk2.game.tpl === 'match' && !('choices' in mk2.game.items[0]), '교사가 고른 틀이 먼저(쓰지 않는 칸은 버림)');
 
-  await clearLog();
-  let fl = await post({ action: 'ai_fill', code: cA, url: 'http://127.0.0.1:8799/__log' });
-  ok(fl.error === 'ai_unread' && !(await fakeLog()).log.length, '내 컴퓨터 주소 링크는 읽지 않고, 적어 둔 제목도 없으면 AI를 부르지 않음');
-  fl = await post({ action: 'ai_fill', code: cA, url: 'http://127.0.0.1:8799/__log', title: '교사가 적은 제목' });
-  lm = await lastMsg();
-  ok(fl.ok && fl.fill.level === '하' && /교사가 적은 제목/.test(JSON.stringify(lm.body.messages)) && !/"log"/.test(JSON.stringify(lm.body.messages)), '못 읽은 링크 + 적어 둔 제목 → 그 제목으로만 채움(내부 주소 내용 안 읽음)');
-  fl = await post({ action: 'ai_fill', code: cA, url: 'https://example.org/' });
-  lm = await lastMsg();
-  ok(fl.ok && fl.fill.title && /Example Domain/.test(JSON.stringify(lm.body.messages)), '공개 링크의 제목·글을 읽어 보냄(example.org)');
-
-  ok((await post({ action: 'ai_fill', code: cA, page: { name: 'a.html' } })).error === 'ai_unread', 'HTML: 뽑은 글도 제목도 없으면 AI를 부르지 않음');
-  fl = await post({ action: 'ai_fill', code: cA, page: { name: '편의점.html', title: '편의점 퀴즈', desc: '', text: '물 빵 우유 시험글' } });
-  lm = await lastMsg();
-  ok(fl.ok && fl.fill.title && /편의점 퀴즈/.test(lm.body.messages[0].content) && /물 빵 우유 시험글/.test(lm.body.messages[0].content), 'HTML: 화면이 뽑아 보낸 글로 채움');
-
-  await clearLog();
-  const fA = (name, extra) => Object.assign({ action: 'ai_fill', code: cA, file: { name, type: '' }, lang: 'fr' }, extra);
-  ok((await postFile(fA('문서.docx'), pdf, 'application/octet-stream')).error === 'file_type', 'AI 파일: docx → file_type');
-  ok((await postFile(fA('사진.heic'), pdf, 'image/heic')).error === 'file_type', 'AI 파일: HEIC(화면이 못 풀었을 때) → file_type');
-  ok((await postFile(fA('큰.pdf'), new Uint8Array(5 * 1048576 + 1), 'application/pdf')).error === 'ai_big', 'AI 파일: 5MB 넘음 → ai_big');
-  const fp = await postFile(fA('시험.pdf'), pdf, 'application/pdf');
-  let lg = await fakeLog();
-  lm = lg.log.filter(x => x.path === '/v1/messages').pop();
-  const blk = lm.body.messages[0].content[0];
-  ok(fp.ok && blk.type === 'document' && blk.source.type === 'file' && /^file_fake/.test(blk.source.file_id), 'PDF: Files API로 올리고 document 블록으로 참조');
-  ok(lg.log.some(x => x.path === '/v1/files' && x.multipart && x.type === 'application/pdf') && lg.log.some(x => x.path === 'DELETE /v1/files' && x.id === blk.source.file_id) && !lg.files.includes(blk.source.file_id), 'PDF: 답을 받은 뒤 Anthropic 쪽 파일을 지움');
-  ok(/프랑스어/.test(lm.body.messages[0].content[1].text), 'lang fr → why를 프랑스어로 부탁');
-  await postFile(fA('사진.jpg'), pdf, 'image/jpeg');
-  ok((await lastMsg()).body.messages[0].content[0].type === 'image', '사진: image 블록');
-
-  console.log('AI — 오류');
-  const errOf = async ask => (await post({ action: 'ai_rec', code: cA, ask })).error;
+  console.log('놀이 만들기 — 오류');
+  const errOf = async more => (await post({ action: 'make', code: cA, ask: Object.assign({}, ask, { more }) })).error;
   ok(await errOf('[[429]]') === 'ai_busy', '429 → ai_busy');
-  ok(await errOf('[[529]]') === 'ai_busy', '529 → ai_busy');
   ok(await errOf('[[401]]') === 'ai_off', '401 → ai_off');
   ok(await errOf('[[credit]]') === 'ai_empty', '크레딧 부족 → ai_empty');
   ok(await errOf('[[refusal]]') === 'ai_refused', '거절 → ai_refused');
   ok(await errOf('[[max_tokens]]') === 'ai_cut', '잘림 → ai_cut');
   ok(await errOf('[[badjson]]') === 'ai_fail', 'JSON이 아닌 답 → ai_fail');
-  const fpBad = await postFile(fA('오류.pdf', { title: '[[429]]' }), pdf, 'application/pdf');
-  lg = await fakeLog();
-  ok(fpBad.error === 'ai_busy' && !lg.files.length, 'AI 호출이 실패해도 올린 파일을 지움');
+  ok(await errOf('[[few]]') === 'ai_fail', '조각이 모자란 답 → ai_fail');
 
-  console.log('AI — 활동지');
-  ok((await post({ action: 'ai_ws', code: cA, topic: '카페', level: '최상', kind: 'sheet' })).error === 'missing', '하·중·상 아닌 레벨 → missing');
-  ok((await post({ action: 'ai_ws', code: cA, topic: '카페', level: '하', kind: 'nope' })).error === 'missing', '모르는 종류 → missing');
-  const wsr = await post({ action: 'ai_ws', code: cA, topic: '카페', level: '중', kind: 'quiz', pages: 2, who: 'teen', expr: '얼마예요', words: '물, 빵' });
-  lm = await lastMsg();
-  const asked = lm.body.messages[0].content;
-  ok(wsr.ok && wsr.ws.items.length === 2 && wsr.ws.passage.includes('\n'), '초안이 문항·본문으로 옴');
-  ok(lm.body.output_config.effort === 'medium' && /퀴즈 \(10문항\)/.test(asked) && /A4 2쪽/.test(asked) && /본문은 쓰지 않는다/.test(asked) && /청소년/.test(asked) && /물, 빵/.test(asked) && /문장을 읽고 알맞은 답 고르기/.test(asked), '분량 2쪽, 학습자·낱말·수준별 모양이 요청에 들어감');
-  await post({ action: 'ai_ws', code: cA, topic: '카페', level: '하', kind: 'read', pages: 99 });
-  const asked1 = (await lastMsg()).body.messages[0].content;
-  ok(/읽기 글 \(3질문\)/.test(asked1) && /A4 1쪽/.test(asked1) && /본문은 260자 안팎/.test(asked1), '모르는 쪽수는 1쪽, 본문이 있는 종류는 글자 수와 문항 수');
-  ok((await post({ action: 'ws_save', code: cA, ws: wsr.ws, material: { topic: '카페', level: '중' } })).error === 'unknown', '옛 활동지 HTML 저장 동작은 없어짐');
-  // 활동지 문서는 화면이 PDF로 그려 보통 파일 올리기로 올린다(2026-11-05). 화면이 보내는 것과 같은 모양으로 시험한다
-  const wsUp = (extra, bytes) => postFile(Object.assign({ action: 'upload', code: cA, material: { topic: '새 시험 소주제' + tag, group: 'AI시험' + tag, level: '중', title: '시험 활동지 ' + tag, desc: wsr.ws.desc, desc_fr: wsr.ws.desc_fr, school: '릴 한글학교', type: '퀴즈' }, file: { name: '시험 활동지 ' + tag + '.pdf', type: 'application/pdf' } }, extra), bytes || pdf, 'application/pdf');
-  ok((await wsUp({ code: 'nope' })).error === 'bad_code', '틀린 코드로 활동지 PDF 올리기 → bad_code');
-  ok((await wsUp({ material: { topic: '카페', level: '중', title: '' } })).error === 'missing', '제목 없는 활동지 PDF → missing');
-  const sv = await wsUp();
+  console.log('놀이 만들기 — 올리기');
+  const smat = { topic: '', level: '하', title: '시험 놀이 ' + tag, skills: ['낱말'], kw: '얼마예요', school: '릴 한글학교' };
+  ok((await post({ action: 'make_save', code: cA, game: { tpl: 'quiz', items: [] }, material: smat })).error === 'bad_game', '빈 놀이 → bad_game');
+  ok((await post({ action: 'make_save', code: cA, game: mk.game, material: Object.assign({}, smat, { skills: [] }) })).error === 'missing', '배울 것 없음 → missing');
+  ok((await post({ action: 'make_save', code: cA, game: mk.game, material: Object.assign({}, smat, { topic: '없는소주제' + tag }) })).error === 'bad_topic', '없는 소주제 → bad_topic');
+  const lBefore = (await post({ action: 'login', code: cA })).make.left;
+  const g2 = JSON.parse(JSON.stringify(mk.game)); g2.items[0].ko = '<b>고친 질문</b>'; g2.why = '저장 안 됨';
+  const sv = await post({ action: 'make_save', code: cA, game: g2, material: smat });
   d = await data();
   const mW = d.materials.find(m => m.id === sv.id);
-  ok(sv.ok && mW && mW.type === '퀴즈' && mW.school === '릴 한글학교' && mW.desc === wsr.ws.desc && mW.desc_fr === wsr.ws.desc_fr && /\/f\/[a-z0-9]+\.pdf$/.test(mW.url), '활동지 PDF가 자료로 등록되고 고유 주소 /f/<키>.pdf, 설명·프랑스어 설명 그대로');
-  ok(d.topics.some(x => x.topic === '새 시험 소주제' + tag && x.group === 'AI시험' + tag), '활동지의 새 소주제도 표에 생김');
-  const wr = await fetch(mW.url), wb = new Uint8Array(await wr.arrayBuffer());
-  ok(wr.status === 200 && wr.headers.get('content-type') === 'application/pdf' && !wr.headers.get('content-security-policy') && /^inline/.test(wr.headers.get('content-disposition') || '') && wb.length === pdf.length && wb.every((x, i) => x === pdf[i]), '활동지 주소가 올린 PDF 그대로(브라우저 안에서 열림)');
-  ok((await go(sv.id)).to === mW.url, '자료 QR이 활동지 주소로 넘어감');
-  ok((await post({ action: 'login', code: cA })).mine.includes(sv.id), '활동지가 내 자료에 있음');
-  ok((await post({ action: 'delete', code: cA, id: sv.id })).ok && (await fetch(mW.url)).status === 404, '활동지를 지우면 주소도 닫힘');
+  ok(sv.ok && mW && mW.type === '놀이' && mW.school === '릴 한글학교' && mW.skills.join() === '낱말' && /\/play\/\?k=[a-z0-9]+\.json$/.test(mW.url), '놀이가 자료로 등록(꼴 놀이 · 주소 /play/?k=…json)');
+  ok((await post({ action: 'login', code: cA })).make.left === lBefore, '올리기는 횟수를 세지 않음');
+  const key = mW.url.split('k=')[1], gr = await fetch(base.replace(/\/$/, '') + '/f/' + key), gj = await gr.json();
+  ok(gr.status === 200 && /application\/json/.test(gr.headers.get('content-type')) && gj.items[0].ko === '<b>고친 질문</b>' && !('why' in gj) && gj.tpl === 'quiz', '놀이 JSON을 /f/<키>로 읽음(고친 글 그대로 · 까닭은 빠짐)');
+  ok((await fetch(base.replace(/\/$/, '') + '/play/')).status === 200, '놀이 화면 /play/ 열림');
+  ok((await go(sv.id)).to === mW.url, '자료 QR이 놀이 주소로 넘어감');
+  ok((await post({ action: 'delete', code: cA, id: sv.id })).ok && (await fetch(base.replace(/\/$/, '') + '/f/' + key)).status === 404, '놀이를 지우면 JSON도 닫힘');
 
-  console.log('AI — 한도·계정 삭제');
-  let lim = 19 - 16;   // 위에서 쓴 횟수와 상관없이 응답의 left로 끝까지 쓴다
-  for (let i = 0; i < 25; i++) { const r = await post({ action: 'ai_rec', code: cA, ask: '한도 시험' }); lim = r; if (!r.ok) break; }
-  ok(lim.error === 'ai_limit', '교사 하루 20번을 넘으면 ai_limit');
-  const failed = (await post({ action: 'ai_ws', code: cA, topic: '카페', level: '하', kind: 'sheet' })).error;
-  ok(failed === 'ai_limit', '다른 AI 동작도 같은 한도');
+  console.log('놀이 만들기 — 한 달 한도');
+  let lim = null;
+  for (let i = 0; i < 40; i++) { const r = await post({ action: 'make', code: cA, ask }); lim = r; if (!r.ok) break; }
+  ok(lim.error === 'make_limit' && lim.make.left === 0, '교사 한 달 횟수를 다 쓰면 make_limit');
   const jB = await post({ action: 'join', joinCode, name: '시험AI둘' + tag, school: '파리 한글학교', agree: true });
-  ok((await post({ action: 'ai_rec', code: jB.code, ask: '다른 교사' })).ok, '다른 교사는 따로 셈');
-  ok((await post({ action: 'leave', code: jB.code, confirm: true })).ok, 'AI 쓴 교사도 계정 삭제 됨');
-  ok((await post({ action: 'delete', code: cA, id: uA.id })).ok, 'AI 시험 자료 치우기');
+  ok((await post({ action: 'make', code: jB.code, ask })).ok, '다른 교사는 따로 셈');
+  ok((await post({ action: 'leave', code: jB.code, confirm: true })).ok, '만들기를 쓴 교사도 계정 삭제 됨');
 }
-
 const A = String(process.env.ADMIN_CODE || '').trim();
 if (A) {
   console.log('관리자 — 들어가기');
@@ -297,10 +252,11 @@ if (A) {
   const T1 = '시험소' + tag, T2 = '시험자동' + tag;
   ok((await adm('topic_save', { topic: T1, fr: 'Test', group: G, icon: '🧪' })).ok, '새 소주제 만들기');
   ok((await adm('topic_save', { topic: T1, group: G })).error === 'dup_topic', '같은 이름 소주제 → dup_topic');
-  const u3 = await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { topic: T2, title: '시험 자동 ' + tag, url: 'https://example.org/a/' + tag }) });
+  ok((await adm('topic_save', { topic: T2, fr: '', group: G, icon: '' })).ok, '두 번째 소주제 만들기');
+  const u3 = await post({ action: 'upload', code: c1, material: Object.assign({}, mat, { topic: T2, title: '시험 자동 ' + tag, url: 'https://example.org/a/' + tag, forT: true }) });
   d = await data();
-  ok(u3.ok && d.topics.some(x => x.topic === T2 && x.group === G), '다른 새 소주제로 올리기 → 소주제 자동 등록');
-  const fine = { topic: T1, level: '중', title: '고친 제목 ' + tag, type: '퀴즈', url: 'https://example.org/b/' + tag, desc: '고친 설명' };
+  ok(u3.ok && d.materials.find(m => m.id === u3.id).group === G && d.materials.find(m => m.id === u3.id).forT === true, '관리자가 만든 소주제로 올리기 → 대주제 · 교사용 표시');
+  const fine = { topic: T1, skills: ['문법'], kw: '고친낱말', level: '중', title: '고친 제목 ' + tag, type: '퀴즈', url: 'https://example.org/b/' + tag, desc: '고친 설명' };
   ok((await adm('mat_save', { id: u3.id, material: fine })).ok, '자료 고치기');
   d = await data();
   const m3 = d.materials.find(m => m.id === u3.id);
@@ -417,14 +373,13 @@ if (A) {
   console.log('관리자 — 치우기');
   const qSeen = Math.max(...(await adm('overview')).topics.map(x => Number(x.qid) || 0));   // 지우기 전 가장 큰 번호(시험 소주제 것)
   for (const id of [u3.id, u4.id, u5.id]) await adm('mat_del', { id });
-  ok((await adm('topic_del', { topic: T0 })).ok && (await adm('topic_del', { topic: T1b })).ok && (await adm('topic_del', { topic: T2 })).ok, '시험 소주제 지우기(지운 자료만 남은 소주제)');
+  ok((await adm('topic_del', { topic: T1b })).ok && (await adm('topic_del', { topic: T2 })).ok, '시험 소주제 지우기(지운 자료만 남은 소주제)');
   ok((await adm('topic_del', { topic: T2 })).error === 'not_found', '없는 소주제 지우기 → not_found');
   const qMax = Math.max(...(await adm('overview')).topics.map(x => Number(x.qid) || 0));
   ok((await adm('topic_save', { topic: T2 + '새', group: G })).ok, '지운 뒤 새 소주제');
   o = await adm('overview');
   ok(qSeen > qMax && Number(o.topics.find(x => x.topic === T2 + '새').qid) > qSeen, '지운 소주제 번호는 다시 쓰지 않음(새 번호는 지운 번호보다 큼)');
   ok((await adm('topic_del', { topic: T2 + '새' })).ok, '그 소주제도 치우기');
-  if (FAKE) ok((await adm('topic_del', { topic: '새 시험 소주제' + tag })).ok, 'AI 시험 소주제도 치우기');
   d = await data();
   ok(!d.topics.some(x => String(x.group).startsWith(G)) && !d.materials.some(m => String(m.title).includes(tag)), '시험 소주제·자료가 자료실에 남지 않음');
 }

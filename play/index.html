@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>한글원샷 놀이</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!--
+  한글원샷 수업 놀이 화면(2026-11-27). 선생님이 '놀이 만들기'로 만든 글(JSON)을 미리 만든 놀이 틀에 넣어 그린다.
+  - 자료실 링크: /play/?k=<키>  → 같은 사이트 /f/<키>(놀이 JSON)를 읽는다
+  - 만들기 화면 미리 보기: iframe으로 열고 부모 창(같은 주소)이 postMessage({type:'oneshot-play', game})로 넘긴다
+  학습자 기기에는 아무것도 저장하지 않고, 서버로 보내는 것도 없다. AI를 부르지 않는다. 글은 모두 textContent로만 넣는다(HTML로 해석하지 않음).
+  틀 id는 cloudflare/server/make.js PLAY_TPL과 같게.
+-->
+<style>
+  :root { --bg:#FFF8EE; --card:#fff; --ink:#2B2A33; --sub:#76727F; --line:#EFE6D8; --pri:#FF7A45; --pri2:#FFE2D3; --ok:#2FA36B; --okb:#E3F6EC; --no:#E5484D; --nob:#FDE7E8; --blue:#3E7BFA; --blueb:#E5EEFF; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+  body { min-height: 100vh; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px; }
+  header.top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  header.top img { height: 26px; }
+  header.top .tpl { margin-left: auto; font-size: 13px; color: var(--sub); background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; }
+  h1 { font-size: 24px; margin: 6px 0 4px; letter-spacing: -.3px; }
+  .guide { margin: 0 0 14px; font-size: 16px; }
+  .guide small { display: block; color: var(--sub); font-size: 14px; margin-top: 2px; }
+  .bar { height: 8px; background: #F2E9DC; border-radius: 99px; overflow: hidden; margin: 6px 0 16px; }
+  .bar i { display: block; height: 100%; background: var(--pri); border-radius: 99px; transition: width .3s; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 20px; box-shadow: 0 6px 18px rgba(80,60,30,.06); }
+  .ko { font-size: 26px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+  .tr { color: var(--sub); font-size: 15px; margin-top: 6px; }
+  .say { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--blueb); color: var(--blue); font-size: 20px; vertical-align: middle; }
+  .say.big { width: 96px; height: 96px; font-size: 40px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .choices button, .chip { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px 12px; font-size: 18px; font-weight: 700; min-height: 58px; word-break: keep-all; }
+  .choices button.ok, .chip.ok { border-color: var(--ok); background: var(--okb); color: #16734A; }
+  .choices button.no, .chip.no { border-color: var(--no); background: var(--nob); color: #B5282D; }
+  .choices button:disabled { cursor: default; }
+  .next { display: block; width: 100%; margin-top: 16px; background: var(--pri); color: #fff; font-weight: 800; font-size: 18px; border-radius: 16px; padding: 14px; }
+  .next.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .fb { margin-top: 12px; font-weight: 700; min-height: 22px; }
+  .fb.ok { color: var(--ok); } .fb.no { color: var(--no); }
+  /* 낱말 카드 */
+  .flip { perspective: 1000px; height: 260px; margin-top: 6px; }
+  .flip .in { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .flip.on .in { transform: rotateY(180deg); }
+  .flip .f, .flip .b { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; border: 1px solid var(--line); background: #fff; }
+  .flip .b { transform: rotateY(180deg); background: #FFF3E9; }
+  .flip .f .ko { font-size: 40px; }
+  .flip .b .t2 { font-size: 26px; font-weight: 700; }
+  /* 짝 맞추기 · 빙고 */
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .mc { aspect-ratio: 1 / .8; border-radius: 16px; background: var(--pri); color: #fff; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; word-break: keep-all; }
+  .mc.open { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .mc.open.k { border-color: #FFC9AE; }
+  .mc.done { background: var(--okb); color: #16734A; border: 2px solid var(--ok); }
+  .mc.t { font-size: 15px; font-weight: 600; }
+  /* 문장 만들기 · 대화 */
+  .slot { min-height: 64px; border: 2px dashed #E4D6C2; border-radius: 16px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 10px; }
+  .pool { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; font-size: 18px; }
+  .line { display: flex; gap: 8px; align-items: flex-start; text-align: left; width: 100%; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px; font-size: 17px; }
+  .line b { color: var(--pri); white-space: nowrap; }
+  .line.ok { border-color: var(--ok); background: var(--okb); } .line.no { border-color: var(--no); background: var(--nob); }
+  .lines { display: grid; gap: 8px; }
+  /* 나누기 */
+  .bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .bin { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 12px; min-height: 120px; }
+  .bin > button { width: 100%; background: var(--blueb); color: var(--blue); font-weight: 800; border-radius: 12px; padding: 10px; font-size: 17px; }
+  .bin ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .bin li { background: #F6F1EA; border-radius: 10px; padding: 4px 8px; font-size: 15px; }
+  .bin li.no { background: var(--nob); color: #B5282D; }
+  /* 돌림판 */
+  .wheelbox { position: relative; width: min(340px, 86vw); aspect-ratio: 1; margin: 6px auto 0; }
+  .wheel { width: 100%; height: 100%; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 6px 18px rgba(80,60,30,.15); transition: transform 3.2s cubic-bezier(.17,.67,.21,1); position: relative; }
+  .wheel span { position: absolute; font-weight: 800; font-size: 22px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .pin { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--ink); z-index: 2; }
+  /* 역할극 */
+  .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .role { min-height: 170px; border-radius: 20px; background: var(--pri); color: #fff; padding: 16px; text-align: left; display: flex; flex-direction: column; justify-content: center; }
+  .role b { font-size: 22px; } .role p { margin: 8px 0 0; font-size: 17px; line-height: 1.45; } .role small { display: block; margin-top: 6px; opacity: .85; font-size: 14px; }
+  .role.closed { align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .role.open { background: #fff; color: var(--ink); border: 2px solid #FFC9AE; }
+  /* 끝 */
+  .end { text-align: center; padding: 28px 16px; }
+  .end .stars { font-size: 46px; letter-spacing: 4px; }
+  .end h2 { margin: 10px 0 4px; font-size: 26px; }
+  .tabs2 { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs2 button { flex: 1; border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px; font-weight: 700; }
+  .tabs2 button.on { border-color: var(--pri); background: var(--pri2); }
+  .boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .board { display: grid; gap: 4px; border: 2px solid var(--ink); padding: 4px; border-radius: 10px; break-inside: avoid; background: #fff; max-width: 340px; }
+  @media print { .boards { grid-template-columns: 1fr 1fr; gap: 24px; } .board div { font-size: 22px; } }
+  .board div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid #CFC6B8; border-radius: 6px; font-weight: 800; font-size: 16px; padding: 4px; word-break: keep-all; }
+  .called { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .called span { background: #F6F1EA; border-radius: 10px; padding: 4px 8px; }
+  .msg { text-align: center; color: var(--sub); padding: 40px 10px; }
+  .num { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--pri2); color: #C0501D; font-weight: 800; font-size: 14px; line-height: 26px; text-align: center; margin-right: 6px; }
+  @media print { .noprint, header.top, .guide { display: none !important; } body, .panel { background: #fff; box-shadow: none; border: 0; } .wrap { max-width: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="msg">…</p></div>
+<script>
+(function () {
+  'use strict';
+  const app = document.getElementById('app');
+  const TPL = { flash: '낱말 카드', match: '짝 맞추기', quiz: '고르기 퀴즈', listen: '듣고 고르기', blank: '빈칸 채우기', order: '문장 만들기', ox: '맞아요 틀려요',
+    dialog: '대화 순서 맞추기', sort: '나누기', wheel: '말하기 돌림판', role: '역할극 카드', bingo: '빙고' };
+  // 학습자 언어로 보이는 화면 말(뜻 언어 game.mean). 한국어는 늘 함께
+  const UI = {
+    fr: { next: 'Suivant', check: 'Vérifier', again: 'Recommencer', good: 'Bravo !', wrong: 'Ce n’est pas ça', ans: 'Réponse', done: 'Terminé !', score: (a, b) => `${a} / ${b}`,
+      flip: 'Touche la carte', spin: 'Tourner', call: 'Mot suivant', boards: 'Cartes de bingo', print: 'Imprimer', nBoards: 'Nombre de cartes', reveal: 'Touche pour voir ton rôle', shuffle: 'Mélanger', noVoice: 'Pas de voix coréenne sur cet appareil', reset: 'Effacer', teacher: 'Professeur', student: 'Élèves', load: 'Impossible d’ouvrir ce jeu' },
+    en: { next: 'Next', check: 'Check', again: 'Play again', good: 'Great!', wrong: 'Not quite', ans: 'Answer', done: 'Finished!', score: (a, b) => `${a} / ${b}`,
+      flip: 'Tap the card', spin: 'Spin', call: 'Next word', boards: 'Bingo cards', print: 'Print', nBoards: 'Number of cards', reveal: 'Tap to see your role', shuffle: 'Shuffle', noVoice: 'No Korean voice on this device', reset: 'Clear', teacher: 'Teacher', student: 'Students', load: 'This game could not be opened' }
+  };
+  const KO = { next: '다음', check: '확인', again: '다시 하기', good: '잘했어요!', wrong: '아쉬워요', ans: '답', done: '다 했어요!', flip: '카드를 눌러요', spin: '돌리기', call: '다음 낱말', boards: '빙고 판', print: '인쇄', nBoards: '판 수', reveal: '눌러서 내 역할 보기', shuffle: '섞기', noVoice: '', reset: '지우기', teacher: '선생님', student: '학생', load: '놀이를 열 수 없어요' };
+  let G = null, U = UI.fr;
+  const L = k => KO[k] && U[k] && KO[k] !== U[k] ? `${KO[k]} · ${U[k]}` : (KO[k] || U[k] || '');
+
+  // ---------- 작은 도구 ----------
+  function h(tag, attrs, kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k in attrs) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'cls') e.className = attrs[k]; else if (k === 'on') e.onclick = attrs[k]; else if (k === 'style') e.style.cssText = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(c => { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const same = (a, b) => String(a).replace(/\s+/g, '') === String(b).replace(/\s+/g, '');
+  let voice = null;
+  function pickVoice() { try { const v = speechSynthesis.getVoices(); voice = v.find(x => /^ko/i.test(x.lang)) || null; } catch (e) { voice = null; } }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(s) {
+    if (!('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(s).replace(/_{2,}/g, '')); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = .9; speechSynthesis.speak(u); } catch (e) {}
+  }
+  const sayBtn = (s, big) => h('button', { cls: 'say' + (big ? ' big' : ''), 'aria-label': '듣기', text: '🔊', on: e => { e.stopPropagation(); speak(s); } });
+  const tr = s => s ? h('div', { cls: 'tr', text: s }) : null;
+  const bar = (i, n) => { const b = h('div', { cls: 'bar' }, [h('i', { style: `width:${Math.round(i / n * 100)}%` })]); return b; };
+
+  function frame(body) {
+    app.innerHTML = '';
+    app.appendChild(h('header', { cls: 'top' }, [h('img', { src: '../icons/logo-h.svg', alt: '한글원샷' }), h('span', { cls: 'tpl', text: TPL[G.tpl] || '' })]));
+    app.appendChild(h('h1', { text: G.title || TPL[G.tpl] }));
+    if (G.guide || G.guide_t) app.appendChild(h('p', { cls: 'guide' }, [G.guide || '', G.guide_t ? h('small', { text: G.guide_t }) : null]));
+    body.forEach(x => x && app.appendChild(x));
+  }
+  function endScreen(score, total, again) {
+    const r = total ? score / total : 1, n = r >= .9 ? 3 : r >= .6 ? 2 : 1;
+    frame([h('div', { cls: 'panel end' }, [h('div', { cls: 'stars', text: '⭐'.repeat(n) + '☆'.repeat(3 - n) }), h('h2', { text: L('done') }),
+      total ? h('p', { text: U.score(score, total) }) : null, h('button', { cls: 'next', text: L('again'), on: again })])]);
+  }
+
+  // ---------- 틀마다 ----------
+  const R = {};
+  R.flash = function () {
+    const it = G.items; let i = 0;
+    const draw = () => {
+      const x = it[i], card = h('div', { cls: 'flip' }, [h('div', { cls: 'in' }, [
+        h('div', { cls: 'f' }, [h('div', { cls: 'ko', text: x.ko }), h('div', { cls: 'tr', text: L('flip') })]),
+        h('div', { cls: 'b' }, [h('div', { cls: 'ko', text: x.ko }), h('div', { cls: 't2', text: x.t })])])]);
+      card.onclick = () => card.classList.toggle('on');
+      frame([bar(i + 1, it.length), card, h('div', { cls: 'row noprint', style: 'margin-top:14px' }, [
+        h('button', { cls: 'next ghost', text: '←', on: () => { i = (i - 1 + it.length) % it.length; draw(); } }),
+        h('div', { style: 'flex:0 0 auto;display:flex;align-items:center;justify-content:center' }, [sayBtn(x.ko, true)]),
+        h('button', { cls: 'next', text: '→', on: () => { i = (i + 1) % it.length; draw(); } })])]);
+    };
+    draw();
+  };
+  R.match = function () {
+    const it = G.items.slice(0, 8);
+    let cards = shuffle(it.flatMap((x, k) => [{ k, s: x.ko, ko: true }, { k, s: x.t || x.ko, ko: false }]));
+    let open = [], done = new Set(), moves = 0, lock = false;
+    const draw = () => {
+      const grid = h('div', { cls: 'grid' });
+      cards.forEach((c, idx) => {
+        const isOpen = open.includes(idx) || done.has(c.k);
+        grid.appendChild(h('button', { cls: 'mc' + (isOpen ? ' open' : '') + (done.has(c.k) ? ' done' : '') + (c.ko ? ' k' : ' t'), text: isOpen ? c.s : '?', on: () => {
+          if (lock || isOpen) return;
+          open.push(idx); if (c.ko) speak(c.s);
+          if (open.length === 2) {
+            moves++; const [a, b] = open.map(n => cards[n]);
+            if (a.k === b.k && a.ko !== b.ko) { done.add(a.k); open = []; if (done.size === it.length) { setTimeout(() => endScreen(Math.max(0, it.length * 2 - moves) , it.length, R.match), 600); } }
+            else { lock = true; setTimeout(() => { open = []; lock = false; draw(); }, 900); }
+          }
+          draw();
+        } }));
+      });
+      frame([bar(done.size, it.length), grid]);
+    };
+    draw();
+  };
+  function choiceGame(kind) {
+    const it = shuffle(G.items); let i = 0, score = 0;
+    const draw = () => {
+      if (i >= it.length) return endScreen(score, it.length, () => choiceGame(kind));
+      const x = it[i], fb = h('p', { cls: 'fb' }), nx = h('button', { cls: 'next', text: L('next'), style: 'visibility:hidden', on: () => { i++; draw(); } });
+      const ch = h('div', { cls: 'choices' });
+      shuffle(x.choices || []).forEach(c => ch.appendChild(h('button', { text: c, on: e => {
+        const okk = same(c, x.answer); if (okk) score++;
+        ch.querySelectorAll('button').forEach(b => { b.disabled = true; if (same(b.textContent, x.answer)) b.classList.add('ok'); });
+        if (!okk) e.currentTarget.classList.add('no');
+        fb.className = 'fb ' + (okk ? 'ok' : 'no'); fb.textContent = okk ? L('good') : `${L('wrong')} — ${U.ans}: ${x.answer}`;
+        if (kind === 'listen') q.appendChild(h('div', { cls: 'ko', style: 'margin-top:10px', text: x.ko }));
+        if (kind === 'blank') { const k = q.querySelector('.ko'); if (k) k.textContent = x.ko.replace(/_{2,}/, x.answer); }
+        if (x.t && kind !== 'quiz') q.appendChild(tr(x.t));
+        nx.style.visibility = 'visible';
+      } })));
+      let q;
+      if (kind === 'listen') { q = h('div', { style: 'text-align:center' }, [sayBtn(x.ko, true), voice || !('speechSynthesis' in window) ? null : null]); setTimeout(() => speak(x.ko), 300); }
+      else if (kind === 'blank') q = h('div', {}, [h('div', { cls: 'ko', text: x.ko.replace(/_{2,}/, '＿＿＿') })]);
+      else q = h('div', {}, [h('div', { cls: 'ko', text: x.ko }), tr(x.t)]);
+      frame([bar(i, it.length), h('div', { cls: 'panel' }, [q, ch, fb, nx])]);
+    };
+    draw();
+  }
+  R.quiz = () => choiceGame('quiz');
+  R.listen = () => choiceGame('listen');
+  R.blank = () => choiceGame('blank');
+  R.order = function () {
+    const it = shuffle(G.items); let i = 0, score = 0;
+    const draw = () => {
+      if (i >= it.length) return endScreen(score, it.length, R.order);
+      const x = it[i], words = x.ko.split(/\s+/).filter(Boolean);
+      let pool = shuffle(words.map((w, k) => ({ w, k }))); if (words.length > 1 && pool.every((p, k) => p.k === k)) pool.reverse();
+      let put = [], checked = false;
+      const slot = h('div', { cls: 'slot' }), pl = h('div', { cls: 'pool' }), fb = h('p', { cls: 'fb' });
+      const nx = h('button', { cls: 'next', text: L('check') });
+      const paint = () => {
+        slot.innerHTML = ''; pl.innerHTML = '';
+        put.forEach((p, n) => slot.appendChild(h('button', { cls: 'chip', text: p.w, on: () => { if (checked) return; put.splice(n, 1); pool.push(p); paint(); } })));
+        pool.forEach((p, n) => pl.appendChild(h('button', { cls: 'chip', text: p.w, on: () => { if (checked) return; pool.splice(n, 1); put.push(p); paint(); } })));
+      };
+      nx.onclick = () => {
+        if (checked) { i++; return draw(); }
+        if (pool.length) return;
+        checked = true; const okk = same(put.map(p => p.w).join(' '), x.ko); if (okk) score++;
+        slot.querySelectorAll('.chip').forEach(c => c.classList.add(okk ? 'ok' : 'no'));
+        fb.className = 'fb ' + (okk ? 'ok' : 'no'); fb.textContent = okk ? L('good') : `${L('wrong')} — ${x.ko}`;
+        fb.after(tr(x.t) || h('span')); speak(x.ko); nx.textContent = L('next');
+      };
+      paint();
+      frame([bar(i, it.length), h('div', { cls: 'panel' }, [tr(x.t) ? h('div', { cls: 'tr', style: 'font-size:17px', text: x.t }) : null, slot, pl, fb, nx])]);
+    };
+    draw();
+  };
+  R.ox = function () {
+    const it = shuffle(G.items); let i = 0, score = 0;
+    const draw = () => {
+      if (i >= it.length) return endScreen(score, it.length, R.ox);
+      const x = it[i], fb = h('p', { cls: 'fb' }), nx = h('button', { cls: 'next', text: L('next'), style: 'visibility:hidden', on: () => { i++; draw(); } });
+      const pick = (v, btn) => { const okk = v === !!x.ok; if (okk) score++; btns.querySelectorAll('button').forEach(b => b.disabled = true); btn.classList.add(okk ? 'ok' : 'no');
+        fb.className = 'fb ' + (okk ? 'ok' : 'no'); fb.textContent = (okk ? L('good') : L('wrong')) + (x.t ? ` — ${x.t}` : ''); nx.style.visibility = 'visible'; };
+      const btns = h('div', { cls: 'choices' });
+      const o = h('button', { text: '⭕ 맞아요', style: 'font-size:22px' }), xx = h('button', { text: '❌ 틀려요', style: 'font-size:22px' });
+      o.onclick = () => pick(true, o); xx.onclick = () => pick(false, xx); btns.append(o, xx);
+      frame([bar(i, it.length), h('div', { cls: 'panel' }, [h('div', { cls: 'ko', text: x.ko }), h('div', { style: 'margin-top:8px' }, [sayBtn(x.ko)]), btns, fb, nx])]);
+    };
+    draw();
+  };
+  R.dialog = function () {
+    const it = G.items; let pool = shuffle(it.map((x, k) => ({ x, k }))); if (pool.every((p, k) => p.k === k)) pool.reverse();
+    let put = [], checked = false;
+    const draw = () => {
+      const got = h('div', { cls: 'lines' }), pl = h('div', { cls: 'lines', style: 'margin-top:14px' }), fb = h('p', { cls: 'fb' });
+      put.forEach((p, n) => got.appendChild(h('button', { cls: 'line' + (checked ? (p.k === n ? ' ok' : ' no') : ''), on: () => { if (checked) return; put.splice(n, 1); pool.push(p); draw(); } },
+        [h('span', { cls: 'num', text: String(n + 1) }), h('b', { text: p.x.who ? p.x.who + ':' : '' }), h('span', {}, [p.x.ko, checked && p.x.t ? h('small', { style: 'display:block;color:var(--sub)', text: p.x.t }) : null])])));
+      pool.forEach((p, n) => pl.appendChild(h('button', { cls: 'line', on: () => { if (checked) return; pool.splice(n, 1); put.push(p); draw(); } }, [h('b', { text: p.x.who ? p.x.who + ':' : '' }), h('span', { text: p.x.ko })])));
+      const score = put.filter((p, n) => p.k === n).length;
+      const nx = h('button', { cls: 'next', text: checked ? L('again') : L('check'), on: () => {
+        if (checked) { pool = shuffle(it.map((x, k) => ({ x, k }))); put = []; checked = false; return draw(); }
+        if (pool.length) return; checked = true; draw();
+        let d = 0; put.forEach(p => { setTimeout(() => speak(p.x.ko), d); d += 1800; });
+      } });
+      if (checked) { fb.className = 'fb ' + (score === it.length ? 'ok' : 'no'); fb.textContent = (score === it.length ? L('good') : L('wrong')) + ' ' + U.score(score, it.length); }
+      frame([h('div', { cls: 'panel' }, [got, checked ? fb : null, pl, nx])]);
+    };
+    draw();
+  };
+  R.sort = function () {
+    const it = shuffle(G.items), groups = [...new Set(it.map(x => x.group))];
+    let i = 0, score = 0; const placed = {}; groups.forEach(g => placed[g] = []);
+    const draw = () => {
+      if (i >= it.length) {
+        const bins = h('div', { cls: 'bins' }, groups.map(g => h('div', { cls: 'bin' }, [h('button', { text: g }), h('ul', {}, placed[g].map(p => h('li', { cls: p.ok ? '' : 'no', text: p.x.ko + (p.ok ? '' : ` → ${p.x.group}`) })))])));
+        return frame([h('div', { cls: 'panel end' }, [h('h2', { text: L('done') }), h('p', { text: U.score(score, it.length) })]), bins, h('button', { cls: 'next', text: L('again'), on: R.sort })]);
+      }
+      const x = it[i];
+      const bins = h('div', { cls: 'bins' }, groups.map(g => h('div', { cls: 'bin' }, [h('button', { text: g, on: () => { const okk = g === x.group; if (okk) score++; placed[g].push({ x, ok: okk }); i++; draw(); } }),
+        h('ul', {}, placed[g].map(p => h('li', { cls: p.ok ? '' : 'no', text: p.x.ko })))])));
+      frame([bar(i, it.length), h('div', { cls: 'panel', style: 'text-align:center' }, [h('div', { cls: 'ko', text: x.ko }), tr(x.t), h('div', { style: 'margin-top:8px' }, [sayBtn(x.ko)])]), bins]);
+    };
+    draw();
+  };
+  R.wheel = function () {
+    const it = G.items, n = it.length, colors = ['#FF7A45', '#3E7BFA', '#2FA36B', '#F2B705', '#B05CF0', '#E5484D'];
+    let rot = 0, cur = -1, spinning = false;
+    const seg = 360 / n;
+    const wheel = h('div', { cls: 'wheel', style: `background:conic-gradient(${it.map((x, k) => `${colors[k % colors.length]} ${k * seg}deg ${(k + 1) * seg}deg`).join(',')})` });
+    it.forEach((x, k) => { const a = (k + .5) * seg * Math.PI / 180, r = 34;   // 칸 가운데(위에서 시계 방향)에 번호
+      wheel.appendChild(h('span', { text: String(k + 1), style: `left:${50 + r * Math.sin(a)}%;top:${50 - r * Math.cos(a)}%;transform:translate(-50%,-50%)` })); });
+    const show = h('div', { cls: 'panel', style: 'margin-top:16px;text-align:center;min-height:120px' });
+    const paint = () => { show.innerHTML = ''; if (cur < 0) { show.appendChild(h('p', { cls: 'tr', text: L('spin') })); return; }
+      const x = it[cur]; show.append(h('span', { cls: 'num', text: String(cur + 1) }), h('div', { cls: 'ko', text: x.ko }), tr(x.t), h('div', { style: 'margin-top:8px' }, [sayBtn(x.ko)])); };
+    const go = () => { if (spinning) return; spinning = true; const k = Math.floor(Math.random() * n);
+      const target = 360 - ((k + .5) * seg); rot = rot - (rot % 360) + 360 * 5 + target; wheel.style.transform = `rotate(${rot}deg)`;
+      setTimeout(() => { cur = k; spinning = false; paint(); speak(it[k].ko); }, 3300); };
+    paint();
+    frame([h('div', { cls: 'wheelbox' }, [h('div', { cls: 'pin' }), wheel]), h('button', { cls: 'next noprint', text: L('spin'), on: go }), show]);
+  };
+  R.role = function () {
+    let order = G.items.map((x, k) => k); const open = new Set();
+    const draw = () => {
+      const grid = h('div', { cls: 'roles' }, order.map((k, n) => { const x = G.items[k];
+        return open.has(n) ? h('button', { cls: 'role open', on: () => { open.delete(n); draw(); } }, [h('b', { text: x.who || '' }), h('p', { text: x.ko }), x.t ? h('small', { text: x.t }) : null])
+          : h('button', { cls: 'role closed', on: () => { open.add(n); draw(); } }, [h('span', { text: `🎭 ${n + 1}` }), h('small', { text: L('reveal') })]); }));
+      frame([grid, h('button', { cls: 'next ghost noprint', text: L('shuffle'), on: () => { order = shuffle(order); open.clear(); draw(); } })]);
+    };
+    draw();
+  };
+  R.bingo = function () {
+    const words = G.items.map(x => x.ko), size = words.length >= 16 ? 4 : 3;
+    let mode = 'call', left = shuffle(G.items), called = [], nb = 4;
+    const draw = () => {
+      const tabs = h('div', { cls: 'tabs2 noprint' }, [h('button', { cls: mode === 'call' ? 'on' : '', text: `${L('call')}`, on: () => { mode = 'call'; draw(); } }),
+        h('button', { cls: mode === 'boards' ? 'on' : '', text: L('boards'), on: () => { mode = 'boards'; draw(); } })]);
+      if (mode === 'call') {
+        const last = called[called.length - 1];
+        const box = h('div', { cls: 'panel', style: 'text-align:center' }, [last ? h('div', { cls: 'ko', style: 'font-size:40px', text: last.ko }) : h('p', { cls: 'tr', text: L('call') }), last ? tr(last.t) : null,
+          last ? h('div', { style: 'margin-top:8px' }, [sayBtn(last.ko, true)]) : null,
+          h('button', { cls: 'next', text: L('call'), on: () => { if (!left.length) return; called.push(left.shift()); speak(called[called.length - 1].ko); draw(); } }),
+          h('button', { cls: 'next ghost', text: L('reset'), on: () => { left = shuffle(G.items); called = []; draw(); } }),
+          h('div', { cls: 'called' }, called.map(c => h('span', { text: c.ko })))]);
+        return frame([tabs, box]);
+      }
+      const inp = h('input', { type: 'number', min: '1', max: '40', value: String(nb), style: 'width:80px;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line)' });
+      inp.onchange = () => { nb = Math.max(1, Math.min(40, Number(inp.value) || 1)); draw(); };
+      const boards = h('div', { cls: 'boards' }); for (let b = 0; b < nb; b++) { const pick = shuffle(words).slice(0, size * size);
+        boards.appendChild(h('div', { cls: 'board', style: `grid-template-columns:repeat(${size},1fr)` }, pick.map(w => h('div', { text: w })))); }
+      frame([tabs, h('div', { cls: 'row noprint', style: 'align-items:center;margin-bottom:12px' }, [h('label', { text: L('nBoards') + ' ' }, [inp]), h('button', { cls: 'next', style: 'margin:0', text: L('print'), on: () => window.print() })]), boards]);
+    };
+    draw();
+  };
+
+  function start(game) {
+    if (!game || !R[game.tpl] || !Array.isArray(game.items) || !game.items.length) { app.innerHTML = ''; app.appendChild(h('p', { cls: 'msg', text: KO.load + ' · ' + UI.fr.load })); return; }
+    G = game; U = UI[game.mean] || UI.fr;
+    document.title = (game.title || TPL[game.tpl]) + ' · 한글원샷';
+    R[G.tpl]();
+  }
+  // 미리 보기: 같은 주소의 부모 창(만들기 화면)만 받는다
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.type === 'oneshot-play') start(e.data.game); });
+  const k = new URLSearchParams(location.search).get('k');
+  if (k && /^[a-z0-9]{8,40}\.json$/.test(k)) {
+    fetch('../f/' + k, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(start).catch(() => start(null));
+  } else if (window.parent !== window) {
+    window.parent.postMessage({ type: 'oneshot-play-ready' }, location.origin);
+  } else start(null);
+})();
+</script>
+</body>
+</html>

@@ -15,6 +15,18 @@ const message = (obj, stop) => ({ id: 'msg_fake', type: 'message', role: 'assist
 
 function answer(body) {
   const props = Object.keys((((body.output_config || {}).format || {}).schema || {}).properties || {});
+  // 놀이 만들기(2026-11-27, server/make.js): 기본은 고르기 퀴즈 5문항. [[few]]면 조각이 모자라 서버가 버린다(ai_fail)
+  if (props.includes('tpl')) {
+    const asked = JSON.stringify(body.messages);
+    const it = (ko, t, choices, answer) => ({ ko, t, choices, answer, ok: false, who: '', group: '' });
+    const items = [it('“커피 주세요”는 어디에서 해요?', 'Où dit-on « un café, s’il vous plaît » ?', ['카페', '약국', '지하철'], '카페'),
+      it('“얼마예요?”의 뜻은?', 'Que veut dire « 얼마예요 ? »', ['얼마나 걸려요', '값이 얼마예요', '몇 시예요'], '값이 얼마예요'),
+      it('차가운 커피는?', 'Le café froid ?', ['아이스 아메리카노', '따뜻한 우유', '녹차'], '아이스 아메리카노'),
+      it('“여기서 드세요?”에 알맞은 대답은?', 'Bonne réponse à « 여기서 드세요 ? »', ['네, 여기서 먹어요', '아니요, 비싸요', '네, 지하철이에요'], '네, 여기서 먹어요'),
+      it('카페에서 일하는 사람은?', 'Qui travaille au café ?', ['직원', '약사', '기사'], '직원')];
+    return { tpl: 'quiz', title: '카페 주문 퀴즈', desc: '카페에서 쓰는 말을 골라요', desc_t: 'Choisis les mots du café', guide: '알맞은 것을 골라요', guide_t: 'Choisis la bonne réponse',
+      why: '짧은 시간에 반 전체가 함께 풀기 좋아요', items: asked.includes('[[few]]') ? items.slice(0, 2) : items };
+  }
   if (props.includes('picks')) {
     const ids = [...String(JSON.stringify(body.messages)).matchAll(/\\n(m[0-9a-z]+) \|/g)].map(m => m[1]);
     return { intro: '이 수업에 맞는 자료예요.', picks: [{ id: ids[0] || 'nope', why: '주제가 같아요.' }, { id: 'unknown-id', why: '목록에 없는 자료' }, { id: ids[0] || 'nope', why: '겹침' }], gap: '말하기 카드가 더 있으면 좋겠어요.' };
