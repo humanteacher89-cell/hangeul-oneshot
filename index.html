@@ -167,6 +167,20 @@
   .hw b { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.03em; line-height: 1.25; word-break: keep-all; }
   .hw small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--sub); line-height: 1.35; word-break: keep-all; }
   .hw.p .ic, .tw2 .p { background: var(--g-l); } .hw.h .ic, .tw2 .h { background: #FFE4EC; }
+  /* 11-28 두 길 → 버튼 하나(체험관): 공식 표시 · 생성 AI 아님 줄 */
+  .hways:has(.one) { grid-template-columns: 1fr; }
+  .hw.one { gap: 12px; padding: 12px 14px 12px 12px; }
+  .hw.one .ic { width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(135deg, var(--g-l) 50%, #FFE4EC 50%); position: relative; font-size: 0; }
+  .hw.one .ic i { position: absolute; font-style: normal; font-size: 21px; }
+  .hw.one .ic i:first-child { left: 7px; top: 6px; } .hw.one .ic i:last-child { right: 7px; bottom: 6px; }
+  .hw.one .tx { flex: 1; }
+  .hw.one b { font-size: 16.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .hw.one b em { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: var(--g-d); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
+  .hw.one .noai { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 900; color: var(--g-d); background: var(--g-l); border-radius: 8px; padding: 3px 8px; line-height: 1.35; word-break: keep-all; }
+  .hw.one .arr { flex: none; font-size: 26px; font-weight: 900; color: #C9B8A6; }
+  .hoff { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; background: var(--g-l); border-radius: 18px; padding: 12px 14px; font-size: 13px; font-weight: 700; line-height: 1.5; color: #3F5A4A; word-break: keep-all; }
+  .hoff .e { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--g-d); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 900; margin-top: 1px; }
+  .hoff b { display: block; font-size: 14px; font-weight: 900; color: var(--g-d); }
   .tcard { position: relative; }
   .tw2 { position: absolute; right: 10px; top: 12px; display: flex; gap: 3px; }
   .tw2 span { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
@@ -820,7 +834,9 @@
       wCanT: '메타버스에서 할 수 있어요',
       wCan: [['🗺️', '유럽 지도에서 나라를 고르고, 캐릭터로 걸어 다니며 한글학교를 찾아요.'], ['🏫', '교실에 들어가 교장 선생님 퀴즈를 풀고, 책 · 사진첩 · TV · 게시판으로 학교를 둘러봐요.'], ['💬', '같은 시간에 들어온 사람들과 만나 한국어 말풍선(정해진 표현 20개)으로 인사해요.']],
       // 하나랑 탭 · 놀러 가요 · 하나랑 이야기(2026-11-17 한글원샷 큰 집 1단계)
-      tabHana: '하나랑', hwPlay: '놀러 가요', hwPlayDs: '장소 5곳 · AI 없이', hwTalk: '하나랑 이야기', hwTalkDs: '대화 연습 · 바로 시작',
+      // 11-28 휴먼쌤 "놀러가요 / 하나랑 이야기 -> 이건 한글원샷에서 공식제공하는 대화콘텐츠이고 실제 생성AI가 아니라는 걸 강조해서 하나의 버튼으로" · "'하나랑'이라는 탭이지만 다른 이름 없을까"
+      tabHana: '체험관', hwT: '한글원샷 체험관', hwBadge: '공식', hwDs: '3D 장소 5곳 · 하나랑 대화 17가지', hwNoAi: '생성 AI가 아니에요 · 미리 쓴 대화',
+      hkOfficialT: '한글원샷 공식 콘텐츠', hkOfficial: '생성 AI가 아니에요. 하나의 말과 대답 보기는 모두 한글원샷이 미리 써 두었어요. 가입 · 코드 없이 열리고, 고른 말은 기기 밖으로 나가지 않아요.',
       hHero: '하나랑 한국어로<br>놀고 이야기해요',
       plT: '놀러 가요', plN: '5곳', plIntro: '하나가 집주인 · 점원 · 역무원 · 약사로 나와요. 그 장소에서 쓰는 말과 낱말 10개를 배워요. 가입 없이 바로 열려요.',
       plSheet: '활동지 PDF', plTalk: '하나랑 대화', plLib: n => `자료실 · ${n}`, plMeta: m => `약 ${m}분 · 낱말 10개`,
@@ -905,7 +921,8 @@
       wEu: 'Métavers des écoles coréennes d’Europe', wEuOther: '유럽 한글학교 메타버스', wEuDs: '70 écoles coréennes de France, d’Allemagne et du Royaume-Uni sur une même carte. Choisis un pays pour entrer dans son hall.', wEuCnt: '70 écoles',
       wCanT: 'Ce que tu peux y faire',
       wCan: [['🗺️', 'Choisis un pays sur la carte d’Europe et promène-toi avec ton personnage pour trouver les écoles.'], ['🏫', 'En classe, réponds au quiz du directeur et découvre l’école : livre, album photo, TV, tableau d’affichage.'], ['💬', 'Retrouve les visiteurs connectés et salue-les avec des bulles en coréen (20 phrases au choix).']],
-      tabHana: 'Avec Hana', hwPlay: 'Allons-y !', hwPlayDs: '5 lieux · sans IA', hwTalk: 'Parler avec Hana', hwTalkDs: 'Dialogue guidé · sans code',
+      tabHana: 'Découverte', hwT: 'Espace découverte', hwBadge: 'Officiel', hwDs: '5 lieux en 3D · 17 dialogues avec Hana', hwNoAi: 'Pas une IA générative · dialogues écrits par Hangeul Oneshot',
+      hkOfficialT: 'Contenu officiel Hangeul Oneshot', hkOfficial: 'Ce n’est pas une IA générative. Les phrases de Hana et les réponses proposées ont toutes été écrites à l’avance par Hangeul Oneshot. Sans inscription ni code, et rien ne quitte ton appareil.',
       hHero: 'Joue et parle<br>coréen avec Hana',
       plT: 'Allons-y !', plN: '5 lieux', plIntro: 'Hana joue l’hôtesse, la vendeuse, l’agente du métro et la pharmacienne. Apprends les phrases du lieu et 10 mots. Sans inscription.',
       plSheet: 'Fiche PDF', plTalk: 'Parler avec Hana', plLib: n => `Ressources · ${n}`, plMeta: m => `env. ${m} min · 10 mots`,
@@ -987,7 +1004,8 @@
     wEu: 'Metaverse of Korean schools in Europe', wEuOther: '유럽 한글학교 메타버스', wEuDs: '70 Korean schools in France, Germany and the UK on one map. Pick a country to enter its lobby.', wEuCnt: '70 schools',
     wCanT: 'What you can do there',
     wCan: [['🗺️', 'Pick a country on the map of Europe and walk around with your character to find the schools.'], ['🏫', 'In a classroom, answer the principal’s quiz and look around the school: book, photo album, TV, notice board.'], ['💬', 'Meet people who are online at the same time and say hello with Korean speech bubbles (20 set phrases).']],
-    tabHana: 'With Hana', hwPlay: 'Let’s go!', hwPlayDs: '5 places · no AI', hwTalk: 'Talk with Hana', hwTalkDs: 'Practice talking · start now',
+    tabHana: 'Explore', hwT: 'Hangeul Oneshot Explore', hwBadge: 'Official', hwDs: '5 places in 3D · 17 talks with Hana', hwNoAi: 'Not generative AI · dialogues written by Hangeul Oneshot',
+    hkOfficialT: 'Official Hangeul Oneshot content', hkOfficial: 'This is not generative AI. Everything Hana says and every answer choice was written in advance by Hangeul Oneshot. No sign-up or code, and nothing leaves your device.',
     hHero: 'Play and talk<br>in Korean with Hana',
     plT: 'Let’s go!', plN: '5 places', plIntro: 'Hana plays the host, the shop clerk, the station staff and the pharmacist. Learn the phrases for each place and 10 words. No sign-up needed.',
     plSheet: 'Worksheet PDF', plTalk: 'Talk with Hana', plLib: n => `Library · ${n}`, plMeta: m => `about ${m} min · 10 words`,
@@ -1735,10 +1753,10 @@
   const hanaHref = id => { const q = [id ? 'topic=' + encodeURIComponent(id) : '', lang === 'en' ? 'lang=en' : ''].filter(Boolean).join('&'); return HANA_URL + (q ? '?' + q : ''); };
   const playOf = name => PLAY.find(p => p.topic === name);
   const hanaOf = name => (HANA_OF[name] || []).map(id => HANA_T.find(h => h.id === id)).filter(Boolean);
-  // 첫 화면 두 길(자료실 인사 카드 아래)
+  // 첫 화면 버튼 하나(자료실 인사 카드 아래, 11-28 두 길을 합침): 공식 콘텐츠 · 생성 AI 아님을 앞에
   function hways() {
-    return `<section class="hways"><a class="hw p" href="#/hana"><span class="ic">🎮</span><span class="tx"><b>${esc(t('hwPlay'))}</b><small>${esc(t('hwPlayDs'))}</small></span></a>`
-      + `<a class="hw h" href="#/hana/talk"><span class="ic">💬</span><span class="tx"><b>${esc(t('hwTalk'))}</b><small>${esc(t('hwTalkDs'))}</small></span></a></section>`;
+    return `<section class="hways"><a class="hw one" href="#/hana"><span class="ic"><i>🎮</i><i>💬</i></span>`
+      + `<span class="tx"><b>${esc(t('hwT'))}<em>${esc(t('hwBadge'))}</em></b><small>${esc(t('hwDs'))}</small><span class="noai">✓ ${esc(t('hwNoAi'))}</span></span><span class="arr">›</span></a></section>`;
   }
   // 주제 화면 아래 '이 주제로 더 해 봐요'(자료 목록 다음, 손 들기 안내 앞) — 자료실 동선은 그대로 두고 아래에만 더한다
   function topicMore(name) {
@@ -1760,7 +1778,8 @@
       + `<ul>${t('hkRules').map(([e, x]) => `<li><span class="e">${e}</span><span>${esc(x)}</span></li>`).join('')}</ul>`
       + `<div class="htop">${HANA_T.map(h => `<a href="${hanaHref(h.id)}">${h.emo} ${esc(pickL(h.ko, h.fr, h.en))}</a>`).join('')}</div>`
       + `<a class="btn hbtn" href="${hanaHref('')}">${esc(t('hkOpen'))}${ICON.out}</a></section>`;
-    return head + `<div class="pad">${hero}${play}${talk}</div>`;
+    const official = `<section class="hoff"><span class="e">✓</span><span><b>${esc(t('hkOfficialT'))}</b>${esc(t('hkOfficial'))}</span></section>`;
+    return head + `<div class="pad">${hero}${official}${play}${talk}</div>`;
   }
 
   // 아래 탭: 자료실 · 하나랑 · 즐겨찾기 · 선생님 · 한글월드(2026-11-13 휴먼쌤 "한글월드 탭은 맨 오른쪽, '선생님' 오른쪽으로" · 11-17 큰 집 1단계로 '하나랑'을 자료실 옆에)
