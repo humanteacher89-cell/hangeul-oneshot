@@ -34,7 +34,7 @@ jobs:
       - name: 올리기 전 점검
         run: |
           node scripts/check.mjs cloudflare/public
-          for f in cloudflare/functions/api.js cloudflare/server/app.js cloudflare/server/ai.js; do node --check "$f"; done
+          for f in cloudflare/functions/api.js cloudflare/server/app.js cloudflare/server/make.js; do node --check "$f"; done
       - name: 지금 공개판 번호 기억(되돌리기용)
         run: node scripts/cf.mjs current | tee prev.txt
       - name: Cloudflare에 올리기
