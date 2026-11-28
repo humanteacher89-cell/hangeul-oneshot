@@ -1068,11 +1068,11 @@
     '몸·건강': 'Body · health', '여행·숙소': 'Travel · hotel', '학교·교실': 'School · class', '약속·초대': 'Plans · invitations', '때·수·색깔': 'Time · numbers · colors', '기타': 'Other' };
   // 찾기 · 놀이 만들기 화면 글(2026-11-27). 영어 · 프랑스어는 사람 확인 전
   const MKT = {
-    ko: { find: '조건으로 찾기', findDs: '상황 · 배울 것 · 수준 · 꼴', fScene: '상황', fSkill: '배울 것', fLevel: '수준', fType: '자료 꼴', fForT: '선생님용 자료', fNoScene: '상황 없음',
+    ko: { find: '조건으로 찾기', findDs: '상황 · 주제 · 수준 · 종류', fScene: '상황', fSkill: '주제', fLevel: '수준', fType: '자료 종류', fForT: '선생님용 자료', fNoScene: '상황 없음',
       fAny: '모두', fKw: '낱말', fKwHint: '찾을 때 쓰는 말, 띄어 써요', fKwPh: '예: 얼마예요 숫자', fSkillHint: '하나 이상', fSceneHint: '없으면 비워 둬요', fClear: '조건 지우기',
-      bySkill: '배울 것으로 찾기', found: n => `${n}개`, forT: '선생님용', needSkill: '배울 것을 하나 이상 골라 주세요',
+      bySkill: '주제로 찾기', found: n => `${n}개`, forT: '선생님용', needSkill: '주제를 하나 이상 골라 주세요',
       make: '놀이 만들기', makeDs: m => `이번 달 ${m}번 남음`, makeOff: '놀이 만들기를 쓸 수 없어요',
-      qAge: '학습자', qLevel: '한국어 수준', qScene: '상황', qSkill: '배울 것', qGoal: '꼭 넣을 표현 · 낱말', qGoalPh: '예: 이거 얼마예요? / 사과, 바나나, 우유', qMin: '시간',
+      qAge: '학습자', qLevel: '한국어 수준', qScene: '상황', qSkill: '주제', qGoal: '꼭 넣을 표현 · 낱말', qGoalPh: '예: 이거 얼마예요? / 사과, 바나나, 우유', qMin: '시간',
       qPlace: '어디서', qGroup: '누구랑', qMean: '뜻을 쓸 말', qTpl: '놀이 틀', qTplAuto: 'AI에게 맡기기', qMore: '더 알려 줄 것', qMorePh: '예: 처음 한글을 배우는 아이 8명, 소리 내어 말하기를 많이', optional: '고르지 않아도 돼요',
       ages: { kid4: '4~6살', kid7: '7~9살', kid10: '10~12살', teen: '청소년', adult: '어른' },
       places: { class: '교실 큰 화면', each: '저마다 기기', online: '온라인 수업' }, groups: { solo: '혼자', pair: '짝', team: '모둠', all: '반 전체' }, means: { fr: '프랑스어', en: '영어' },
@@ -1082,7 +1082,7 @@
       fld: { emo: '그림', ko: '한국어', t: '뜻', choices: '보기(쉼표로)', answer: '답', ok: '맞는 문장', who: '누가', group: '바구니' }, item: n => `${n}번`,
       err: { make_limit: '이번 달 내 횟수를 다 썼어요. 다음 달 1일에 다시 채워져요', make_all_limit: '이번 달 사이트 전체 횟수를 다 썼어요. 휴먼쌤께 알려 주세요', ai_off: '놀이 만들기를 쓸 수 없어요',
         ai_busy: 'AI가 바빠요. 조금 뒤에 다시 해 주세요', ai_empty: '이번 달 AI 크레딧을 다 썼어요', ai_refused: '이 내용으로는 만들 수 없어요. 글을 바꿔 주세요', ai_cut: '너무 길어요. 조건을 줄여 주세요',
-        ai_fail: '만들지 못했어요. 다시 해 주세요', missing: '학습자 · 수준 · 배울 것을 골라 주세요', bad_game: '고친 글에 빈 칸이 많아요. 다시 봐 주세요', bad_topic: '상황을 다시 골라 주세요' },
+        ai_fail: '만들지 못했어요. 다시 해 주세요', missing: '학습자 · 수준 · 주제를 골라 주세요', bad_game: '고친 글에 빈 칸이 많아요. 다시 봐 주세요', bad_topic: '상황을 다시 골라 주세요' },
       admMake: '놀이 만들기 횟수(한 달)', admMakeHint: '선생님 한 명과 사이트 전체의 한 달 횟수예요. 매달 1일(파리 날짜)에 다시 채워져요.', admMakeT: '선생님 한 명', admMakeAll: '사이트 전체',
       admMakeNow: (n, usd) => `이번 달 ${n}번 · 약 ${usd}달러(어림)`, admMakeOff: 'AI 열쇠가 없어 꺼져 있어요' },
     fr: { find: 'Chercher', findDs: 'Situation · compétence · niveau · type', fScene: 'Situation', fSkill: 'Compétence', fLevel: 'Niveau', fType: 'Type', fForT: 'Pour l’enseignant', fNoScene: 'Sans situation',
