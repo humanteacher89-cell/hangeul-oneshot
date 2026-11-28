@@ -1296,17 +1296,22 @@
     // 학교 뒤에 올린 선생님 이름(휴먼쌤 2026-10-26 "카드에 이름이 보이도록"). 학교 칸이 '휴먼쌤'인 휴먼쌤 자료는 이름을 붙이지 않는다.
     // 유형은 그림 아래로, 학교 이름 끝의 '한글학교'는 뺀다(휴먼쌤 2026-10-26 "몽펠리에 한글학교 처럼 뒷부분의 '한글학교'는 생략해줘").
     // withTopic: true = 소주제 · 레벨(찾기·즐겨찾기), 'mine' = 레벨 · 올린 날짜(내 자료는 소주제별로 묶여 있어서)
-    const by = withTopic || m.school === '휴먼쌤' ? '' : m.by;
-    const school = withTopic ? '' : m.school.replace(/\s*한글학교$/, '');
     const meta = withTopic === 'mine' ? t('lvDate')(m.level, m.date)
-      : [withTopic ? [m.topic, m.level].filter(Boolean).join(' · ') : '', m.minutes ? m.minutes + t('min') : '', school, by].filter(Boolean).join(' · ');
+      : [withTopic ? [m.topic, m.level].filter(Boolean).join(' · ') : '', m.minutes ? m.minutes + t('min') : '', withTopic ? '' : whoLine(m)].filter(Boolean).join(' · ');
     const ds = (lang === 'fr' && m.descFr) || m.desc;   // 프랑스어 화면은 프랑스어 설명이 있으면 그것을(2026-11-05)
     // 배울 것 · 선생님용 꼬리표(2026-11-27)
     const tags = (m.skills || []).map(s => `<i>${esc(skillName(s))}</i>`).join('') + (m.forT ? `<i class="ft">${esc(mt('forT'))}</i>` : '');
     return `<span class="tic"><span class="ti" style="background:${bg}">${emo}</span>${m.type ? `<span class="ty">${esc(m.type)}</span>` : ''}</span>`
       + `<span class="tx"><span class="tt">${esc(m.title)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ''}${ds ? `<span class="ds">${esc(ds)}</span>` : ''}${tags ? `<span class="sk">${tags}</span>` : ''}</span>`;
   }
-  const goBtn = m => `<span class="go k-${esc(m.level)}">${ICON.out}</span>`;
+  // 올린 사람 표기(휴먼쌤 2026-11-28 "주제는 빼고 그냥 프랑스.툴루즈.교사이름 이렇게 바꿔줘"): 나라 · 도시 · 선생님 이름. 학교 칸이 '휴먼쌤'이면 '휴먼쌤'만
+  function whoLine(m) {
+    if (m.school === '휴먼쌤') return '휴먼쌤';
+    const s = SCHOOLS.find(x => x.ko === m.school), ko = lang === 'ko';
+    const city = s ? (ko ? s.city : s.cityFr) : String(m.school || '').replace(/\s*한글학교$/, '');
+    return [ko ? '프랑스' : 'France', city, m.by].filter(Boolean).join(' · ');
+  }
+  const goBtn = m =>`<span class="go k-${esc(m.level)}">${ICON.out}</span>`;
 
   // 소속 학교 선택지(config.js SCHOOLS). 값은 한국어 이름, 보이는 글은 언어에 따라. 이름에 도시가 없으면 도시를 붙인다.
   function schoolOptions(cur) {
@@ -1358,9 +1363,9 @@
     const now = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const yd = new Date(now.getTime() - 864e5);
     const day = s => { if (!s) return ''; if (s === iso(now)) return t('today'); if (s === iso(yd)) return t('yday'); const [y, mo, d] = s.split('-').map(Number); return t('dmy')(y, mo, d); };
-    const card = m => { const [emo, bg] = TYPE_ICON[m.type] || TYPE_ICON['기타']; const school = String(m.school || '').replace(/\s*한글학교$/, '');
+    const card = m => { const [emo, bg] = TYPE_ICON[m.type] || TYPE_ICON['기타'];
       return `<a class="nmc" href="${esc(m.url)}" target="_blank" rel="noopener"><span class="top"><span class="ti" style="background:${bg}">${emo}</span><b class="lvb l-${esc(m.level)}">${esc(m.level)}</b></span>`
-        + `<b class="nt">${esc(m.title)}</b><span class="nm">${esc([m.topic, school].filter(Boolean).join(' · '))}</span>${m.date ? `<span class="nd">${esc(day(m.date))}</span>` : ''}</a>`; };
+        + `<b class="nt">${esc(m.title)}</b><span class="nm">${esc(whoLine(m))}</span>${m.date ? `<span class="nd">${esc(day(m.date))}</span>` : ''}</a>`; };
     return `<section class="newmat"><div class="sec"><h2>${esc(t('newMats'))}</h2></div><div class="nrow">${L.map(card).join('')}</div></section>`;
   }
   function viewHome() {
