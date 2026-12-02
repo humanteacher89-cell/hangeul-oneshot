@@ -915,6 +915,11 @@
       lkForm: '구글 설문지 · 학습자가 바로 답할 수 있어요', lkCopy: '사본 만들기 링크 · 학습자에게 구글 계정이 있어야 해요', lkYoutube: '유튜브 영상',
       lkSite: '웹사이트 · 직접 만든 사이트도 공개 주소면 돼요', lkHttp: 'http 주소는 휴대폰에서 막힐 수 있어요 · https 주소를 권해요',
       dupLink: (s, w) => `같은 링크가 이미 있어요: ‘${s}’ (${w})`, dupAsk: '같은 링크가 이미 자료실에 있어요.\n그래도 올릴까요?',
+      // 올릴 때 링크 검사(2026-12-02) — 서버가 열어 본 결과
+      lkClaude: 'claude.ai 링크는 만든 사람만 열려요. ‘게시’해서 나온 공개 링크(claude.ai/public/…)를 넣어 주세요.',
+      linkWarn: { login: '로그인해야 열리는 링크예요. 학생에게는 열리지 않아요.', private: '공유가 꺼져 있어요. ‘링크가 있는 모든 사용자’로 공유해 주세요.',
+        gone: '없는 주소예요. 사이트나 파일이 지워졌을 수 있어요.', down: '열리지 않는 주소예요. 주소를 다시 확인해 주세요.' },
+      lwAsk: '\n\n그래도 올릴까요?',
       mineTip: '고치려면 삭제하고 다시 올려 주세요', total: n => `자료 ${n}개`, updated: '갱신', loading: '불러오는 중…',
       mockNote: '견본 자료로 보는 중 · 올린 자료는 이 기기에만 남아요',
       // AI 도우미(2026-11-05): 로그인한 교사만. 올리기 자동 채우기 · 자료 추천 · 활동지 만들기
@@ -997,6 +1002,10 @@
       lkForm: 'Google Forms · l’élève peut répondre directement', lkCopy: 'Lien « créer une copie » · l’élève doit avoir un compte Google', lkYoutube: 'Vidéo YouTube',
       lkSite: 'Site web · votre propre site fonctionne s’il est public', lkHttp: 'Les liens http peuvent être bloqués sur mobile · préférez https',
       dupLink: (s, w) => `Ce lien existe déjà : « ${s} » (${w})`, dupAsk: 'Ce lien est déjà dans la bibliothèque.\nL’ajouter quand même ?',
+      lkClaude: 'Les liens claude.ai ne s’ouvrent que pour leur auteur. Mettez le lien public (claude.ai/public/…) obtenu avec « Publier ».',
+      linkWarn: { login: 'Ce lien demande une connexion : les élèves ne pourront pas l’ouvrir.', private: 'Le partage est désactivé. Partagez avec « Tous les utilisateurs disposant du lien ».',
+        gone: 'Cette adresse n’existe pas. Le site ou le fichier a peut-être été supprimé.', down: 'Cette adresse ne s’ouvre pas. Vérifiez-la.' },
+      lwAsk: '\n\nL’ajouter quand même ?',
       mineTip: 'Pour modifier : supprimez puis ajoutez à nouveau', total: n => `${n} ressource${n > 1 ? 's' : ''}`, updated: 'mis à jour', loading: 'Chargement…',
       mockNote: 'Données d’exemple · vos ajouts restent sur cet appareil',
       fDescFr: 'Description en français', phDescFr: 'ex. Répéter en regardant les images',
@@ -1080,6 +1089,10 @@
     lkForm: 'Google Forms · learners can answer right away', lkCopy: '"Make a copy" link · learners need a Google account', lkYoutube: 'YouTube video',
     lkSite: 'Website · your own site works if it is public', lkHttp: 'http links may be blocked on phones · https is better',
     dupLink: (s, w) => `This link is already here: "${s}" (${w})`, dupAsk: 'This link is already in the library.\nAdd it anyway?',
+    lkClaude: 'claude.ai links only open for their author. Use the public link (claude.ai/public/…) from “Publish”.',
+    linkWarn: { login: 'This link needs a sign-in, so students can’t open it.', private: 'Sharing is off. Share it with “Anyone with the link”.',
+      gone: 'This address doesn’t exist. The site or file may have been deleted.', down: 'This address doesn’t open. Please check it.' },
+    lwAsk: '\n\nAdd it anyway?',
     mineTip: 'To change it, delete it and add it again', total: n => `${n} resource${n === 1 ? '' : 's'}`, updated: 'updated', loading: 'Loading…',
     mockNote: 'Sample data · what you add stays on this device only',
     // AI 도우미(선생님만, 11-19 영어). AI가 쓰는 글의 언어는 서버가 정한다(영어 화면이면 지금은 한국어로 답함)
@@ -1366,6 +1379,7 @@
     if (h === 'drive.google.com') r = /\/(folders|my-drive)\b/.test(p) ? { lv: 'warn', msg: t('lkFolder') } : { lv: 'ok', msg: t('lkDrive') };
     else if (h === 'docs.google.com') r = /^\/forms\//.test(p) ? { lv: 'ok', msg: t('lkForm') } : /\/copy\b/.test(p) ? { lv: 'warn', msg: t('lkCopy') } : { lv: 'ok', msg: t('lkDocs') };
     else if (/(^|\.)youtube\.com$/.test(h) || h === 'youtu.be') r = { lv: 'ok', msg: t('lkYoutube') };
+    else if (h === 'claude.ai' && !p.startsWith('/public/')) r = { lv: 'warn', msg: t('lkClaude') };   // 12-02: 만든 사람 계정으로만 열림
     else r = { lv: 'ok', msg: t('lkSite') };
     if (x.protocol === 'http:' && r.lv === 'ok') r = { lv: 'warn', msg: t('lkHttp') };
     return r;
@@ -2046,7 +2060,15 @@
             file = { name: up.name, type: up.type || '', size: up.size, data: await readB64(up) };
           } catch (ex) { btn.disabled = false; btn.textContent = t('submit'); return fail(t('fileReadErr')); }
         }
-        const r = await api.post({ action: 'upload', code: teacher.code, material, file, agree: terms ? true : undefined });
+        const body = { action: 'upload', code: teacher.code, material, file, agree: terms ? true : undefined };
+        let r = await api.post(body);
+        // 올릴 때 링크 검사(2026-12-02): 서버가 열어 보고 학생이 못 열 링크면 저장하지 않고 까닭을 준다 → 알리고, 그래도 올리면 linkOk로 다시
+        if (r.error === 'link_warn') {
+          const lw = t('linkWarn') || {}, msg = lw[r.why] || lw.down, h = $('#urlHint');
+          if (h) { h.className = 'lhint bad'; h.innerHTML = linkHint({ lv: 'bad', msg }); }
+          if (confirm(msg + t('lwAsk'))) r = await api.post(Object.assign({}, body, { linkOk: true }));
+          else { fail(msg); el('url').focus(); btn.disabled = false; btn.textContent = t('submit'); return; }
+        }
         if (r.ok) {
           if (!teacher.terms) { teacher.terms = true; saveTeacher(teacher); }
           if (material.school !== teacher.school) { teacher.school = material.school; saveTeacher(teacher); }   // 다음에 올릴 때 이 학교가 먼저 골라져 있다

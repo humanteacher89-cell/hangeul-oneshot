@@ -11,7 +11,11 @@ if (!base || !joinCode) { console.error('주소와 가입 코드를 주세요');
 const API = base.replace(/\/$/, '') + '/api';
 let pass = 0, fail = 0;
 const ok = (cond, what) => { if (cond) pass++; else fail++; console.log((cond ? '  통과 ' : '  실패 ') + what); };
-const post = async (body, init) => (await fetch(API, Object.assign({ method: 'POST', body: JSON.stringify(body) }, init))).json();
+// 올릴 때 링크 검사(2026-12-02)는 '올릴 때 링크 검사' 칸에서만 본다 — 다른 올리기 시험은 linkOk로 건너뛴다(example.org 시험 주소가 404라서)
+const post = async (body, init) => {
+  if (body && body.action === 'upload' && !('linkOk' in body)) body = Object.assign({ linkOk: true }, body);
+  return (await fetch(API, Object.assign({ method: 'POST', body: JSON.stringify(body) }, init))).json();
+};
 const postFile = async (meta, bytes, type) => (await fetch(API, { method: 'POST', headers: { 'Content-Type': type, 'X-Oneshot': encodeURIComponent(JSON.stringify(meta)) }, body: bytes })).json();
 const data = async () => (await fetch(API + '?action=data&t=' + Date.now())).json();
 const tag = Date.now().toString(36).slice(-5);
@@ -53,6 +57,17 @@ d = await data();
 const m1 = d.materials.find(m => m.id === u1.id);
 ok(m1 && m1.by === '시험' + tag && m1.school === '보르도 한글학교' && m1.level === '하' && m1.date.length === 10, '읽기에 올린이·학교·레벨·날짜가 맞게 나옴');
 ok(m1.topic === '' && m1.group === '' && m1.skills.join() === '낱말,말하기' && m1.kw === '시험낱말' + tag && m1.forT === false && !d.topics.some(x => x.topic === T0), '상황 없는 자료 · 배울 것(모르는 이름은 버림) · 낱말 · 교사용이 읽기에 나옴, 소주제는 생기지 않음');
+
+console.log('올릴 때 링크 검사(2026-12-02)');
+const lwMat = Object.assign({}, mat, { title: '시험 링크검사 ' + tag, url: 'https://claude.ai/artifact/AAAAAAAAAAAAAAAAAAAAAA' });
+const lw = await post({ action: 'upload', code: c1, material: lwMat, linkOk: false });
+ok(lw.error === 'link_warn' && lw.why === 'login', 'claude.ai 비공개 링크 → link_warn(login)');
+ok(!(await data()).materials.some(m => m.title === lwMat.title), 'link_warn이면 자료가 생기지 않음');
+const lwG = await post({ action: 'upload', code: c1, material: Object.assign({}, lwMat, { url: 'https://this-domain-does-not-exist-oneshot-xyz.com/' }), linkOk: false });
+ok(lwG.error === 'link_warn' && lwG.why === 'down', '없는 사이트 → link_warn(down)');
+const lw2 = await post({ action: 'upload', code: c1, material: lwMat, linkOk: true });
+ok(lw2.ok, '그래도 올리기(linkOk) → 저장');
+if (lw2.ok) ok((await post({ action: 'delete', code: c1, id: lw2.id })).ok, '링크 검사 시험 자료 치우기');
 
 console.log('짧은 QR 번호·자료 QR 넘기기·내 자료(2026-10-31)');
 const qids = d.topics.map(x => Number(x.qid));

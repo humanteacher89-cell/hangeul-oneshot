@@ -189,7 +189,7 @@ async function post(request, env, origin) {
   }
   if (isAdmin) return tc.is_admin ? admin(env, b, tc, origin) : json({ ok: false, error: 'not_admin' }, 403);
   if (b.action === 'fav') return fav(env, b, tc);
-  if (b.action === 'upload') return upload(env, request, b, tc, !!meta);
+  if (b.action === 'upload') return upload(env, request, b, tc, !!meta, origin);
   if (b.action === 'make' || b.action === 'make_save') return makeAction(env, b, tc);
   if (b.action === 'delete' || b.action === 'hide') return remove(env, b, tc, b.action);
   if (b.action === 'leave') return leave(env, b, tc);
@@ -289,7 +289,7 @@ async function termsOk(env, b, tc) {
   await env.DB.prepare('UPDATE teachers SET terms_at = ?2 WHERE id = ?1').bind(tc.id, today()).run();
   return true;
 }
-async function upload(env, request, b, tc, isFile) {
+async function upload(env, request, b, tc, isFile, origin) {
   if (!(await termsOk(env, b, tc))) return no('need_terms');
   const m = b.material || {};
   const topic = str(m.topic, 60), level = str(m.level, 10), title = str(m.title, 60), skills = skillsIn(m.skills);
@@ -316,7 +316,63 @@ async function upload(env, request, b, tc, isFile) {
     catch (e) { console.error('file_put', e && e.stack || e); return no('file_save'); }
     url = '/f/' + fileKey;
   } else if (!/^https?:\/\//i.test(url)) return no('missing');
+  else if (b.linkOk !== true) {   // 올릴 때 링크 검사(2026-12-02) — 교사가 '그래도 올리기'를 고르면 linkOk: true로 다시 온다
+    const why = await linkProblem(url, origin);
+    if (why) return json({ ok: false, error: 'link_warn', why });
+  }
   return addMaterial(env, tc, Object.assign({}, m, { topic, level, title, skills }), url, fileKey);
+}
+
+// 올릴 때 링크 검사(2026-12-02 휴먼쌤 "자동말고 올릴때 바로 검사로 해주고"): 학생이 못 여는 링크면 저장하지 않고 까닭을 돌려준다.
+//   login = 로그인해야 열림(claude.ai 공개 링크가 아닌 것 · 구글 로그인 화면) · private = 공유가 꺼짐(구글 권한 요청 · 비공개 영상)
+//   gone = 없는 주소(404 · 410 · 지운 영상 · 구글 휴지통) · down = 연결이 안 됨(없는 사이트 · Cloudflare 520~530)
+// 검사기만 막히는 곳(401 · 403 — padlet 등)과 시간 초과(6초)는 알리지 않는다. 막지 않고 교사가 고르게 한다(화면이 '그래도 올리기'를 묻는다).
+const LINK_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+function ytId(u) {
+  const h = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  if (h === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null;
+  if (h === 'youtube.com' || h.endsWith('.youtube.com')) {
+    const v = u.searchParams.get('v'); if (v) return v;
+    const m = u.pathname.match(/^\/(shorts|embed|live)\/([^/?]+)/); if (m) return m[2];
+  }
+  return null;
+}
+async function headText(r, n) {   // 앞 n바이트만 읽는다(구글 권한 화면 글을 찾는 데 충분, CPU 한도 안)
+  if (!r.body) return '';
+  const rd = r.body.getReader(), dec = new TextDecoder(); let s = '', got = 0;
+  try { while (got < n) { const { done, value } = await rd.read(); if (done) break; got += value.length; s += dec.decode(value, { stream: true }); } }
+  finally { rd.cancel().catch(() => {}); }
+  return s;
+}
+export async function linkProblem(url, origin) {
+  let u; try { u = new URL(url); } catch (e) { return 'down'; }
+  if (origin && u.origin === origin) return null;   // 이 사이트 안 주소(올린 파일 · 놀이)
+  const h = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  if (h === 'claude.ai' && !u.pathname.startsWith('/public/')) return 'login';   // claude.ai/artifact/… 는 만든 사람 계정으로만 열린다
+  const get = target => fetch(target, { redirect: 'follow', headers: { 'User-Agent': LINK_UA, 'Accept-Language': 'ko,fr;q=0.8,en;q=0.6' }, signal: AbortSignal.timeout(6000) });
+  const drop = r => { if (r.body) r.body.cancel().catch(() => {}); };
+  try {
+    const yid = ytId(u);
+    if (yid) {
+      const r = await get('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + yid)); drop(r);
+      return r.status === 404 || r.status === 400 ? 'gone' : r.status === 401 || r.status === 403 ? 'private' : null;
+    }
+    const r = await get(u.href);
+    let fin; try { fin = new URL(r.url || u.href); } catch (e) { fin = u; }
+    if (fin.hostname === 'accounts.google.com' || /ServiceLogin/.test(fin.pathname)) { drop(r); return 'login'; }
+    if (r.status === 404 || r.status === 410) { drop(r); return 'gone'; }
+    if (r.status >= 520 && r.status <= 530) { drop(r); return 'down'; }
+    if (/(^|\.)(drive|docs)\.google\.com$/.test(fin.hostname)) {
+      const t = await headText(r, 65536);
+      if (/You need access|Request access|액세스 권한 필요|권한 요청|Accès requis|Demander l.accès/i.test(t)) return 'private';
+      if (/in the trash|휴지통|corbeille/i.test(t)) return 'gone';
+      return null;
+    }
+    drop(r);
+    return null;
+  } catch (e) {
+    return /timeout|abort/i.test(String(e && (e.name + ' ' + e.message))) ? null : 'down';
+  }
 }
 
 // 자료 표에 한 줄 더하기(링크·올린 파일·만든 놀이 공통). 실패하면 보관함에 넣어 둔 파일을 지운다
