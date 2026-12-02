@@ -1,0 +1,218 @@
+<!doctype html>
+<!-- 한국 전통놀이 마당(2026-12-02) — 한글원샷 공식자료. 원본 시안은 이 사이트 밖에서 만들고 여기로 옮긴다: core.js · g-*.js는 시안과 같은 파일, 이 index.html만 사이트용 머리(로고 · 한글원샷으로 돌아가기) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한국 전통놀이 마당 · 한글원샷</title>
+<link rel="icon" href="../icons/symbol.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+/* layout: 한글원샷 공개 사이트의 색 그대로 + 단청 띠 하나. 위에 팀 점수판, 아래 무대 한 장에서 첫 화면 → 설명 → 놀이 → 끝이 바뀐다. 한 가지 밝은 꼴(사이트와 같게) */
+:root{
+  --ink:#2B2118; --sub:#8A7B6C; --line:#F0E4D4; --bg:#FFF8EF; --card:#fff; --paper:#FFF3E0;
+  --coral:#FF6B4A; --coral-d:#E04E2E;
+  --blue:#3D8BFD; --blue-d:#2367D3; --blue-l:#E0ECFF;
+  --red:#F0524A; --red-d:#C93A33; --red-l:#FFE3E0;
+  --wood:#F2D3A0; --wood-d:#B98544; --wood-dd:#8B5E2B; --gold:#D9A520;
+  --green:#22B573; --green-l:#DCF5E8;
+  --dan-b:#2F6FB5; --dan-y:#E9C33B; --dan-r:#C8392F; --dan-w:#F7F1E3; --dan-g:#2B8A5E;
+  --press:0 4px 0 #EEDFCB;
+  --f-disp:"Jua","Noto Sans KR","Malgun Gothic",sans-serif;
+  --f-body:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);-webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-wrap:break-word}
+.kb{position:absolute;top:8px;left:10px;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.28);font:900 13px/24px var(--f-body);color:#fff}
+@media (hover:none){.kb,.keys{display:none!important}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding-block:14px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.ko{font-family:var(--f-disp);font-weight:400}
+.tr{display:block;font-style:normal;font-size:.72em;color:var(--sub);font-family:var(--f-body);font-weight:400;line-height:1.3}
+
+/* 머리 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px}
+.brand img{display:block;height:30px;width:auto}
+.brand .bk{font:900 26px/1 var(--f-body);color:#C9B8A6;margin-right:-2px}
+.brand .name{font-family:var(--f-disp);font-size:22px;color:var(--coral-d)}
+.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--coral);color:#fff}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.langs{display:flex;gap:4px;flex-wrap:wrap}
+.langs button{font-size:12.5px;padding:5px 10px;border-radius:99px;background:var(--card);border:1.5px solid var(--line)}
+.langs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+@media (max-width:520px){.tools{width:100%;flex-wrap:nowrap;justify-content:space-between}.langs{flex-wrap:nowrap;gap:3px}.langs button{padding:5px 7px;font-size:12px}}
+@media (max-width:360px){.langs button{padding:4px 5px;font-size:11px}}
+.snd{flex:none;width:34px;height:30px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;position:relative}
+.snd svg{width:18px;height:18px}
+.snd.off{color:var(--sub)}
+.snd.off::after{content:"";position:absolute;width:20px;height:2px;background:var(--red);transform:rotate(-40deg)}
+
+/* 팀 점수판 */
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--card);border:2px solid var(--line);transition:transform .2s,border-color .2s,background .2s}
+.team .ko{font-size:22px;line-height:1}
+.team .stars{margin-left:auto;display:flex;align-items:center;gap:4px;font-family:var(--f-disp);font-size:22px;font-variant-numeric:tabular-nums}
+.team .star{color:var(--gold);font-size:22px}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;display:inline-block}
+.dot.b{background:var(--blue)} .dot.r{background:var(--red)}
+.team.on.b{border-color:var(--blue);background:var(--blue-l);transform:translateY(-2px)}
+.team.on.r{border-color:var(--red);background:var(--red-l);transform:translateY(-2px)}
+
+/* 무대 */
+.stage{position:relative;background:var(--card);border-radius:24px;padding:26px 18px 20px;box-shadow:var(--press);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.stage::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--dan-b) 0 22px,var(--dan-w) 22px 25px,var(--dan-y) 25px 33px,var(--dan-w) 33px 36px,var(--dan-r) 36px 58px,var(--dan-w) 58px 61px,var(--dan-g) 61px 83px,var(--dan-w) 83px 86px)}
+.gtop{display:flex;align-items:center;gap:10px}
+.back{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:12px;background:var(--bg);font-size:14px;text-align:left}
+.back .arrow{font-size:18px;line-height:1}
+.gname{margin-left:auto;text-align:right}
+.gname .ko{font-size:26px}
+
+/* 첫 화면 */
+.hero h1{margin:0;font-size:36px;line-height:1.1;text-wrap:balance}
+.hero .tr{font-size:17px}
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.game{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:34px 10px 14px;border-radius:20px;background:var(--paper);border:2px solid transparent;box-shadow:var(--press);transition:transform .15s,border-color .15s;text-align:center}
+.game:hover{transform:translateY(-3px);border-color:var(--coral)}
+.game .art{display:block;width:100%;max-width:150px}
+.game .art svg{width:100%;height:auto;display:block}
+.game .ko{font-size:22px;line-height:1.15}
+.cchip{position:absolute;top:10px;left:10px;font:700 12px/1 var(--f-body);padding:5px 9px;border-radius:99px;color:#fff}
+.cchip.c_board{background:var(--dan-b)} .cchip.c_hand{background:var(--dan-r)} .cchip.c_body{background:var(--dan-g)} .cchip.c_team{background:var(--dan-y);color:var(--ink)}
+@media (max-width:760px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}.game .ko{font-size:20px}}
+
+/* 설명 */
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:center}
+.bigart{background:var(--paper);border-radius:20px;padding:18px}
+.bigart svg{width:100%;height:auto;display:block}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--bg)}
+.steps .sn{font-family:var(--f-disp);font-size:20px;color:var(--coral-d);width:18px;text-align:center;flex:none}
+.steps .si{width:40px;height:40px;flex:none;color:var(--ink)}
+.steps .si svg{width:100%;height:100%}
+.steps .ko{font-size:22px;line-height:1.2}
+.keys{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:18px}
+.key{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;font-weight:900;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.key.b{background:var(--blue)} .key.r{background:var(--red)}
+.keys .vs{color:var(--sub)} .kbn{flex-basis:100%;text-align:center}
+@media (max-width:620px){.intro{grid-template-columns:1fr}.bigart{max-width:280px;margin:0 auto}}
+
+/* 단추 */
+.btn{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 28px;border-radius:18px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coral-d);transition:transform .08s,box-shadow .08s,opacity .2s;min-width:150px;user-select:none;touch-action:manipulation}
+.btn .ko{font-size:26px;line-height:1.1}
+.btn .tr{color:rgba(255,255,255,.88)}
+.btn:active,.btn.down{transform:translateY(4px);box-shadow:0 1px 0 var(--coral-d)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.big{min-width:220px;padding:16px 34px}
+.btn.b{background:var(--blue);box-shadow:0 5px 0 var(--blue-d)} .btn.r{background:var(--red);box-shadow:0 5px 0 var(--red-d)}
+.btn.b:active,.btn.b.down{box-shadow:0 1px 0 var(--blue-d)} .btn.r:active,.btn.r.down{box-shadow:0 1px 0 var(--red-d)}
+.btn.soft{background:var(--bg);color:var(--ink);box-shadow:var(--press)} .btn.soft .tr{color:var(--sub)}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ctrl.center{justify-content:center}
+.ctrl.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ctrl.duo .btn{min-width:0;width:100%;padding-block:20px}
+.ctrl.duo .btn .ko{font-size:30px}
+.turn{display:flex;align-items:center;gap:8px}
+.turn .ko{font-size:22px}
+.flash{text-align:center;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.flash .ko{font-size:28px;color:var(--coral-d);line-height:1.1}
+.flash .tr{font-size:14px}
+.flash.good .ko{color:var(--green)} .flash.bad .ko{color:var(--red-d)}
+.flash.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.groot{display:flex;flex-direction:column;gap:14px}
+.cvwrap{position:relative;border-radius:18px;overflow:hidden;background:var(--paper)}
+.cvwrap canvas{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.hud{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;font-family:var(--f-disp);font-size:20px}
+.hud .it{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+
+/* 끝 */
+.endbox{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding-top:4px}
+.win .ko{font-size:44px;line-height:1.1}
+.win .tr{font-size:16px}
+.win.b .ko{color:var(--blue-d)} .win.r .ko{color:var(--red-d)}
+.learned{display:flex;flex-direction:column;gap:8px;align-items:center}
+.lh{display:flex;align-items:baseline;gap:8px;font-size:15px}
+.lh .ko{font-size:18px;color:var(--coral-d)}
+.words{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.word{display:flex;flex-direction:column;align-items:center;padding:10px 14px;border-radius:14px;background:var(--paper);min-width:76px}
+.word .ko{font-size:24px;line-height:1.15}
+.mycountry{width:100%;max-width:460px;padding:16px;border-radius:18px;border:2.5px dashed var(--coral);display:flex;flex-direction:column;gap:6px;align-items:center}
+.mycountry > .ko{font-size:26px}
+.mycountry .sm .ko{font-size:18px;color:var(--sub)}
+.endbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.endbtns .btn{min-width:130px}
+.btn .nx{margin-top:3px;font:700 11px/1.2 var(--f-body);padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.25)}
+@media (max-width:520px){#fs{display:none}}
+@media (hover:none){#fs{display:none}}
+/* 윷: 갈 자리 */
+.dest{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:3px dashed var(--coral);background:rgba(255,255,255,.55);z-index:5;cursor:pointer;animation:pick .7s infinite;display:grid;place-items:center;font:900 11px/1 var(--f-body);color:var(--coral-d)}
+.dest.b{border-color:var(--blue);color:var(--blue-d)} .dest.r{border-color:var(--red);color:var(--red-d)}
+
+/* 윷놀이 */
+.yut{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:center}
+@media (max-width:640px){.yut{grid-template-columns:1fr}}
+.board{position:relative;aspect-ratio:1;width:100%;max-width:440px;margin:0 auto;background:var(--paper);border-radius:20px;background-image:radial-gradient(circle at 30% 20%,rgba(255,255,255,.6),transparent 60%)}
+.board svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;background:#fff;border:3px solid var(--wood-d);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+.node.big{width:13%;background:var(--wood)}
+.node .lab{position:absolute;top:100%;margin-top:2px;font-size:11px;font-weight:700;color:var(--wood-dd);white-space:nowrap}
+.pc{position:absolute;width:7.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff;box-shadow:0 3px 5px rgba(0,0,0,.3);transition:left .22s ease,top .22s ease;z-index:3;display:grid;place-items:center;font:900 12px/1 var(--f-body);color:#fff}
+.pc.b{background:radial-gradient(circle at 35% 30%,#7DB4FF,var(--blue) 55%,var(--blue-d))}
+.pc.r{background:radial-gradient(circle at 35% 30%,#FF8E86,var(--red) 55%,var(--red-d))}
+.pc.pick{animation:pick .7s infinite;cursor:pointer;z-index:4}
+@keyframes pick{50%{box-shadow:0 0 0 6px rgba(255,107,74,.55),0 3px 5px rgba(0,0,0,.3)}}
+.yside{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.tray{display:flex;gap:10px;justify-content:center}
+.tray .tt{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:var(--bg)}
+.tray .tok{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.tray .tok.b{background:var(--blue)} .tray .tok.r{background:var(--red)}
+.tray .tok.home{opacity:.25}
+.tray .tok.pick{animation:pick .7s infinite;cursor:pointer}
+.yard{background:var(--paper);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:190px}
+.sticks{display:flex;gap:10px;height:110px;align-items:center}
+.stick{width:22px;height:104px;border-radius:11px;position:relative;background:linear-gradient(90deg,#9C6A33,#C48A4A 45%,#8B5E2B);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.stick::after{content:"";position:absolute;inset:8px 6px;border-radius:6px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 3px,transparent 3px 9px)}
+.stick.flat{background:#F6DFB5;border:2px solid var(--wood-d)}
+.stick.flat::after{background:none}
+.stick.flat.mark::after{inset:auto 3px 12px;height:14px;background:none;border:0;content:"✕";font:900 14px/14px var(--f-body);color:var(--red-d);text-align:center}
+.stick.spin{animation:toss .8s cubic-bezier(.3,.7,.4,1)}
+.stick.spin:nth-child(2){animation-delay:.05s}.stick.spin:nth-child(3){animation-delay:.1s}.stick.spin:nth-child(4){animation-delay:.03s}
+@keyframes toss{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-80px) rotate(320deg)}100%{transform:translateY(0) rotate(720deg)}}
+.res{display:flex;align-items:center;gap:12px;min-height:60px}
+.res .big{font-size:54px;line-height:1}
+.res .an{font-size:17px;font-weight:700;text-align:left}
+.res .n{font-family:var(--f-disp);font-size:24px;color:var(--coral-d);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="../#/hana" aria-label="한글원샷 공식자료로"><span class="bk" aria-hidden="true">‹</span><img src="../icons/logo-h.svg" alt="한글원샷"><span class="chip">공식</span></a>
+    <div class="tools"><div class="langs" id="langs"></div><button class="snd" id="fs" aria-label="크게 보기"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="snd" id="snd" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  </div>
+  <div class="teams">
+    <div class="team b" id="tb"><span class="dot b"></span><span><b class="ko">청팀</b><i class="tr" data-k="b"></i></span><span class="stars" id="sb"></span></div>
+    <div class="team r" id="tr"><span class="dot r"></span><span><b class="ko">홍팀</b><i class="tr" data-k="r"></i></span><span class="stars" id="sr"></span></div>
+  </div>
+  <main class="stage" id="stage"></main>
+</div>
+
+<script src="core.js"></script>
+<script src="g-yut.js"></script>
+<script src="g-hand.js"></script>
+<script src="g-body.js"></script>
+<script src="g-team.js"></script>
+<script>
+K.CATS=[['c_board','판놀이',['yut']],['c_hand','손놀이',['gonggi','ddakji']],['c_body','몸놀이',['jegi','tuho','paengi']],['c_team','다 함께',['jul','mugung']]];
+K.boot();
+</script>
+</body>
+</html>

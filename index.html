@@ -177,6 +177,19 @@
   .hw.one b { font-size: 16.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .hw.one b em { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: var(--g-d); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
   .hw.one .arr { flex: none; font-size: 26px; font-weight: 900; color: #C9B8A6; }
+  /* 12-02 첫 화면 '한국 전통놀이' 단추 · 공식자료 탭의 고르는 카드 셋 */
+  .hw.one.nori .ic { background: #FFF0D6; }
+  .hw.one.nori .ic svg { width: 40px; height: 40px; }
+  .olist { display: grid; gap: 12px; margin-top: 14px; }
+  .ocard { display: flex; align-items: center; gap: 14px; min-width: 0; background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 14px 16px 14px 14px; box-shadow: var(--press); }
+  .ocard:active { transform: translateY(3px); box-shadow: 0 1px 0 #EEDFCB; }
+  .oic { flex: none; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; font-size: 32px; line-height: 1; }
+  .oic svg { width: 46px; height: 46px; }
+  .ocard .tx { flex: 1; min-width: 0; }
+  .ocard b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 18px; font-weight: 900; letter-spacing: -.03em; line-height: 1.25; word-break: keep-all; }
+  .ocard b em { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: var(--g-d); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
+  .ocard small { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; color: var(--sub); }
+  .ocard .arr { flex: none; font-size: 28px; font-weight: 900; color: #C9B8A6; }
   .tcard { position: relative; }
   .tw2 { position: absolute; right: 10px; top: 12px; display: flex; gap: 3px; }
   .tw2 span { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
@@ -225,7 +238,8 @@
   .sidelogo { display: none; }   /* PC 왼쪽 메뉴에서만 보인다 */
   /* 탭이 다섯 개라(2026-11-17 하나랑 탭) 좁은 폰(320)에서도 한 줄에 들어가게 폭을 나눈다. 글이 길면 … */
   .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1 1 0; min-width: 0; max-width: 80px; padding: 2px 0; font-size: 11.5px; font-weight: 800; color: #B6A796; }
-  .tab span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 12-02 '한글원샷 공식자료'처럼 긴 이름은 두 줄까지(낱말 중간에서 끊지 않음) */
+  .tab span { max-width: 100%; text-align: center; line-height: 1.15; word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .tab svg { width: 27px; height: 27px; }
   .tab.on { color: var(--coral); }
 
@@ -707,6 +721,8 @@
     .wcan li { border-top: 0; }
     /* 하나랑 탭 · 첫 화면 두 길(넓은 화면, 2026-11-17) — 왼쪽 메뉴에서는 탭이 위아래로 늘어나지 않게 */
     .tab { flex: none; max-width: none; }
+    .tab span { text-align: left; }
+    .olist { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .hw { padding: 14px 16px; }
     .hw b { font-size: 17px; }
     .hw small { font-size: 12.5px; }
@@ -808,6 +824,7 @@
     shelf: S('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10l2 2h6.5A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/>'),
     globe: S('<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.5 2.4 3.8 5.3 3.8 8.6s-1.3 6.2-3.8 8.6c-2.5-2.4-3.8-5.3-3.8-8.6s1.3-6.2 3.8-8.6z"/>'),
     chat: S('<path d="M5 5.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2h-6l-4.5 4v-4H7a2 2 0 0 1-2-2z"/><path d="M9 9.8h.01M12 9.8h.01M15 9.8h.01"/>', 2.2),
+    medal: S('<circle cx="12" cy="9" r="5.6"/><path d="M8.6 13.6 7.2 21l4.8-2.5 4.8 2.5-1.4-7.4"/><path d="M12 6.6v4.8M9.6 9h4.8"/>', 2.1),   // 한글원샷 공식자료 탭(12-02)
     search: S('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
     upfile: S('<path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5v3A2 2 0 0 0 6.5 19.5h11a2 2 0 0 0 2-2v-3"/>', 2.2),
     spark: S('<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9zM19 16v4M17 18h4M5 3.5v3M3.5 5h3"/>', 2),
@@ -831,7 +848,8 @@
       wCan: [['🗺️', '유럽 지도에서 나라를 고르고, 캐릭터로 걸어 다니며 한글학교를 찾아요.'], ['🏫', '교실에 들어가 교장 선생님 퀴즈를 풀고, 책 · 사진첩 · TV · 게시판으로 학교를 둘러봐요.'], ['💬', '같은 시간에 들어온 사람들과 만나 한국어 말풍선(정해진 표현 20개)으로 인사해요.']],
       // 하나랑 탭 · 놀러 가요 · 하나랑 이야기(2026-11-17 한글원샷 큰 집 1단계)
       // 11-28 휴먼쌤 "놀러가요 / 하나랑 이야기 -> 이건 한글원샷에서 공식제공하는 대화콘텐츠이고 실제 생성AI가 아니라는 걸 강조해서 하나의 버튼으로" · "'하나랑'이라는 탭이지만 다른 이름 없을까"
-      tabHana: '대화연습', hwT: '상황별 대화 연습', hwBadge: '공식', hwDs: '3D 대화연습 5곳 · 하나와 채팅 17가지',
+      tabHana: '한글원샷 공식자료', hwT: '상황별 대화 연습', hwBadge: '공식', hwDs: '3D 대화연습 5곳 · 하나와 채팅 17가지',
+      noriT: '한국 전통놀이', noriDs: '윷놀이 · 공기 · 딱지 · 제기 등 8가지 · 두 팀으로', noriN: '8가지', ocPlay: '3D 상황별 대화연습',
       hHero: '하나랑 한국어로<br>놀고 이야기해요',
       plT: '3D 상황별 대화연습', plN: '5곳', plIntro: '하나가 집주인 · 점원 · 역무원 · 약사로 나와요. 그 장소에서 쓰는 말과 낱말 10개를 배워요. 가입 없이 바로 열려요.',
       plSheet: '활동지 PDF', plTalk: '하나와 채팅하기', plLib: n => `자료실 · ${n}`, plMeta: m => `약 ${m}분 · 낱말 10개`,
@@ -916,7 +934,8 @@
       wEu: 'Métavers des écoles coréennes d’Europe', wEuOther: '유럽 한글학교 메타버스', wEuDs: '70 écoles coréennes de France, d’Allemagne et du Royaume-Uni sur une même carte. Choisis un pays pour entrer dans son hall.', wEuCnt: '70 écoles',
       wCanT: 'Ce que tu peux y faire',
       wCan: [['🗺️', 'Choisis un pays sur la carte d’Europe et promène-toi avec ton personnage pour trouver les écoles.'], ['🏫', 'En classe, réponds au quiz du directeur et découvre l’école : livre, album photo, TV, tableau d’affichage.'], ['💬', 'Retrouve les visiteurs connectés et salue-les avec des bulles en coréen (20 phrases au choix).']],
-      tabHana: 'Dialogues', hwT: 'Dialogues en situation', hwBadge: 'Officiel', hwDs: '5 lieux en 3D · 17 dialogues avec Hana',
+      tabHana: 'Ressources officielles', hwT: 'Dialogues en situation', hwBadge: 'Officiel', hwDs: '5 lieux en 3D · 17 dialogues avec Hana',
+      noriT: 'Jeux traditionnels coréens', noriDs: 'Yut, gonggi, ddakji, jegi… 8 jeux · en deux équipes', noriN: '8 jeux', ocPlay: 'Dialogues en 3D',
       hHero: 'Joue et parle<br>coréen avec Hana',
       plT: 'Allons-y !', plN: '5 lieux', plIntro: 'Hana joue l’hôtesse, la vendeuse, l’agente du métro et la pharmacienne. Apprends les phrases du lieu et 10 mots. Sans inscription.',
       plSheet: 'Fiche PDF', plTalk: 'Parler avec Hana', plLib: n => `Ressources · ${n}`, plMeta: m => `env. ${m} min · 10 mots`,
@@ -998,7 +1017,8 @@
     wEu: 'Metaverse of Korean schools in Europe', wEuOther: '유럽 한글학교 메타버스', wEuDs: '70 Korean schools in France, Germany and the UK on one map. Pick a country to enter its lobby.', wEuCnt: '70 schools',
     wCanT: 'What you can do there',
     wCan: [['🗺️', 'Pick a country on the map of Europe and walk around with your character to find the schools.'], ['🏫', 'In a classroom, answer the principal’s quiz and look around the school: book, photo album, TV, notice board.'], ['💬', 'Meet people who are online at the same time and say hello with Korean speech bubbles (20 set phrases).']],
-    tabHana: 'Talk', hwT: 'Talk in real situations', hwBadge: 'Official', hwDs: '5 places in 3D · 17 talks with Hana',
+    tabHana: 'Official resources', hwT: 'Talk in real situations', hwBadge: 'Official', hwDs: '5 places in 3D · 17 talks with Hana',
+    noriT: 'Korean traditional games', noriDs: 'Yut, gonggi, ddakji, jegi… 8 games · in two teams', noriN: '8 games', ocPlay: '3D talk practice',
     hHero: 'Play and talk<br>in Korean with Hana',
     plT: 'Let’s go!', plN: '5 places', plIntro: 'Hana plays the host, the shop clerk, the station staff and the pharmacist. Learn the phrases for each place and 10 words. No sign-up needed.',
     plSheet: 'Worksheet PDF', plTalk: 'Talk with Hana', plLib: n => `Library · ${n}`, plMeta: m => `about ${m} min · 10 words`,
@@ -1746,10 +1766,15 @@
   const hanaHref = id => { const q = [id ? 'topic=' + encodeURIComponent(id) : '', lang === 'en' ? 'lang=en' : ''].filter(Boolean).join('&'); return HANA_URL + (q ? '?' + q : ''); };
   const playOf = name => PLAY.find(p => p.topic === name);
   const hanaOf = name => (HANA_OF[name] || []).map(id => HANA_T.find(h => h.id === id)).filter(Boolean);
-  // 첫 화면 버튼 하나(자료실 인사 카드 아래, 11-28 두 길을 합침)
+  // 한국 전통놀이(12-02 휴먼쌤 "상황별 대화 연습 바로 아래 버튼 하나") — 같은 사이트 nori/, 화면 말(한 · 프 · 영)을 그대로 넘긴다
+  const noriHref = () => 'nori/?lang=' + lang;
+  const YUT_IC = '<svg viewBox="0 0 48 48" aria-hidden="true">' + [0, 1, 2, 3].map(i => `<rect x="${7 + i * 9.5}" y="7" width="7" height="34" rx="3.5" fill="${i === 1 ? '#F6DFB5' : '#A9733A'}" stroke="#8B5E2B" stroke-width="1.6" transform="rotate(${[-10, 5, -4, 11][i]} ${10.5 + i * 9.5} 24)"/>`).join('') + '</svg>';
+  // 첫 화면 단추 둘(자료실 인사 카드 아래): 상황별 대화 연습(11-28 두 길을 합침) · 한국 전통놀이(12-02)
   function hways() {
-    return `<section class="hways"><a class="hw one" href="#/hana"><span class="ic"><i>🎮</i><i>💬</i></span>`
-      + `<span class="tx"><b>${esc(t('hwT'))}<em>${esc(t('hwBadge'))}</em></b><small>${esc(t('hwDs'))}</small></span><span class="arr">›</span></a></section>`;
+    return `<section class="hways"><a class="hw one" href="#/hana/conv"><span class="ic"><i>🎮</i><i>💬</i></span>`
+      + `<span class="tx"><b>${esc(t('hwT'))}<em>${esc(t('hwBadge'))}</em></b><small>${esc(t('hwDs'))}</small></span><span class="arr">›</span></a>`
+      + `<a class="hw one nori" href="${noriHref()}"><span class="ic">${YUT_IC}</span>`
+      + `<span class="tx"><b>${esc(t('noriT'))}<em>${esc(t('hwBadge'))}</em></b><small>${esc(t('noriDs'))}</small></span><span class="arr">›</span></a></section>`;
   }
   // 주제 화면 아래 '이 주제로 더 해 봐요'(자료 목록 다음, 손 들기 안내 앞) — 자료실 동선은 그대로 두고 아래에만 더한다
   function topicMore(name) {
@@ -1759,8 +1784,20 @@
       .concat(hs.map(h => `<a class="item way" href="${hanaHref(h.id)}"><span class="ti" style="background:#FFE4EC">💬</span><span class="tx"><span class="tt">${esc(t('tmTalk'))} · ${esc(pickL(h.ko, h.fr, h.en))}</span><span class="meta">${esc(t('tmTalkDs'))}</span></span><span class="go h">${ICON.out}</span></a>`));
     return `<section class="tmore"><h3>${esc(t('tmT'))}</h3>${rows.join('')}</section>`;
   }
-  function viewHana() {
-    const head = `<header class="appbar"><b class="atitle">${esc(t('tabHana'))}</b>${langToggle(true)}</header>`;
+  // 한글원샷 공식자료 탭(#/hana, 12-02 휴먼쌤 "탭 이름 … 한글원샷 공식자료 … 거기 안에서 선택해서 들어갈 수 있게"):
+  //   ''   = 고르는 화면(3D 상황별 대화연습 · 하나와 채팅하기 · 한국 전통놀이)
+  //   play = 3D 5곳 · talk = 하나와 채팅 · conv = 둘을 한 화면에(첫 화면 '상황별 대화 연습' 단추가 여는 곳, 11-28 판 그대로)
+  function viewHana(sub) {
+    if (!['play', 'talk', 'conv'].includes(sub)) {
+      const oc = (href, ic, bg, title, meta) => `<a class="ocard" href="${href}"><span class="oic" style="background:${bg}">${ic}</span>`
+        + `<span class="tx"><b>${esc(title)}<em>${esc(t('hwBadge'))}</em></b><small>${esc(meta)}</small></span><span class="arr">›</span></a>`;
+      return `<header class="appbar"><b class="atitle">${esc(t('tabHana'))}</b>${langToggle(true)}</header><div class="pad"><section class="olist">`
+        + oc('#/hana/play', '🎮', 'var(--g-l)', t('ocPlay'), t('plN'))
+        + oc('#/hana/talk', '💬', '#FFE4EC', t('hkT'), t('hkN'))
+        + oc(noriHref(), YUT_IC, '#FFF0D6', t('noriT'), t('noriN'))
+        + `</section></div>`;
+    }
+    const head = barSub(sub === 'play' ? t('ocPlay') : sub === 'talk' ? t('hkT') : t('hwT'), '#/hana');
     const hero = `<section class="whero hh"><h1>${t('hHero')}</h1><div class="mascot">👋</div></section>`;
     const lib = p => { const tp = data.topics.find(x => x.name === p.topic); return tp ? `<a href="${topicHref(tp.name)}">📚 ${esc(t('plLib')(topicLabel(tp).big))}</a>` : ''; };
     const card = (p, i) => `<div class="pcard"><a class="pmain" href="${XR_BASE + p.id}/" target="_blank" rel="noopener"><span class="pn" style="background:${p.bg}">${p.emo}<i>${String(i + 1).padStart(2, '0')}</i></span>`
@@ -1771,7 +1808,7 @@
       + `<ul>${t('hkRules').map(([e, x]) => `<li><span class="e">${e}</span><span>${esc(x)}</span></li>`).join('')}</ul>`
       + `<div class="htop">${HANA_T.map(h => `<a href="${hanaHref(h.id)}">${h.emo} ${esc(pickL(h.ko, h.fr, h.en))}</a>`).join('')}</div>`
       + `<a class="btn hbtn" href="${hanaHref('')}">${esc(t('hkOpen'))}${ICON.out}</a></section>`;
-    return head + `<div class="pad">${hero}${play}${talk}</div>`;
+    return head + `<div class="pad">${sub === 'play' ? play : sub === 'talk' ? talk : hero + play + talk}</div>`;
   }
 
   // 아래 탭: 자료실 · 하나랑 · 즐겨찾기 · 선생님 · 한글월드(2026-11-13 휴먼쌤 "한글월드 탭은 맨 오른쪽, '선생님' 오른쪽으로" · 11-17 큰 집 1단계로 '하나랑'을 자료실 옆에)
@@ -1781,7 +1818,7 @@
     const on = { fav: page === 'fav', tc, world: page === 'world', hana: page === 'hana', lib: !['fav', 'world', 'hana'].includes(page) && !tc };
     $('#tabbar').innerHTML = `<a class="sidelogo" href="#/" aria-label="${esc(t('tabHome'))}"><img src="icons/logo-h.svg" alt="${esc(appTitle())}"></a>
       <a class="tab${on.lib ? ' on' : ''}" href="#/">${ICON.shelf}<span>${esc(t('tabHome'))}</span></a>
-      <a class="tab${on.hana ? ' on' : ''}" href="#/hana">${ICON.chat}<span>${esc(t('tabHana'))}</span></a>
+      <a class="tab${on.hana ? ' on' : ''}" href="#/hana">${ICON.medal}<span>${esc(t('tabHana'))}</span></a>
       <a class="tab${on.fav ? ' on' : ''}" href="#/fav">${ICON.star}<span>${esc(t('tabFav'))}</span></a>
       <a class="tab${on.tc ? ' on' : ''}" href="${teacher ? '#/mine' : '#/login'}">${ICON.person}<span>${esc(t('tabTeacher'))}</span></a>
       <a class="tab${on.world ? ' on' : ''}" href="#/world">${ICON.globe}<span>${esc(t('tabWorld'))}</span></a>`;
@@ -1815,7 +1852,7 @@
       case 'mq': v.innerHTML = viewMatQr(parts[1] || ''); drawQrs(); title = 'QR · ' + title; break;
       case 'fav': v.innerHTML = viewFav(); title = t('tabFav') + ' · ' + title; break;
       case 'world': v.innerHTML = viewWorld(); title = t('tabWorld') + ' · ' + title; break;
-      case 'hana': v.innerHTML = viewHana(); title = t('tabHana') + ' · ' + title; break;
+      case 'hana': v.innerHTML = viewHana(parts[1] || ''); title = t('tabHana') + ' · ' + title; break;
       case 'login': v.innerHTML = teacher ? viewMine() : viewLogin(true); bindLogin(); break;
       case 'join': v.innerHTML = teacher && !joined ? viewMine() : viewJoin(); bindJoin(); title = t('joinTitle') + ' · ' + title; break;
       case 'mine': v.innerHTML = viewMine(); bindLogin(); break;
@@ -1835,7 +1872,6 @@
     document.title = title;
     renderTabs(page, parts);
     if (!keepScroll) window.scrollTo(0, 0);
-    if (page === 'hana' && parts[1] === 'talk' && !keepScroll) { const a = $('#hanaTalk'); if (a) a.scrollIntoView(); }   // 첫 화면 '하나랑 이야기' → 그 칸으로
   }
 
   function bindLogin() {
