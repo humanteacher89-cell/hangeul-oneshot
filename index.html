@@ -1767,9 +1767,7 @@
         <div id="srcLink"${upSrc === 'link' ? '' : ' hidden'}><div class="inp"><input id="f-url" name="url" type="url" inputmode="url" placeholder="https://" aria-label="${esc(t('fUrl'))}"><button type="button" class="paste" data-paste>${esc(t('paste'))}</button></div>
           <p class="lhint" id="urlHint" aria-live="polite">${linkHint(linkCheck(''))}</p><p class="lhint warn" id="dupHint" aria-live="polite" hidden></p></div></div>
       <div class="f"><label class="lab" for="f-kw">${esc(mt('fKw'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-kw" name="kw" maxlength="80" placeholder="${esc(mt('fKwPh'))}"></div><p class="lhint">${esc(mt('fKwHint'))}</p></div>
-      <label class="agree"><input type="checkbox" name="forT"><span>${esc(mt('fForT'))}</span></label>
       <div class="f"><label class="lab" for="f-desc">${esc(t('fDesc'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-desc" name="desc" maxlength="80" placeholder="${esc(t('phDesc'))}"></div></div>
-      <div class="f"><label class="lab" for="f-descfr">${esc(t('fDescFr'))} <small>${esc(t('optional'))}</small></label><div class="inp"><input id="f-descfr" name="desc_fr" maxlength="120" placeholder="${esc(t('phDescFr'))}"></div></div>
       <div class="f pvf"><span class="lab">${esc(t('previewCap'))}</span><div id="upPreview"></div></div>
       ${teacher.terms ? '' : `<label class="agree upterms"><input type="checkbox" name="terms"><span>${esc(t('termsAgree'))} <a href="${policyHref('terms')}" target="_blank" rel="noopener">${esc(t('termsLink'))}</a></span></label>`}
       <p class="err" id="upErr"></p>
@@ -2078,7 +2076,7 @@
     const el = n => f.elements[n];
     const pv = () => {
       const m = normMaterial({ title: el('title').value || t('phTitle'), type: el('type').value, minutes: 0, school: el('school').value, by: teacher ? teacher.name : '',
-        desc: el('desc').value, desc_fr: el('desc_fr').value, url: '#', topic: 'x', level: el('level').value || LEVEL_KEYS[0], skills: checkedOf(f, 'skills'), forT: el('forT').checked }, 0);
+        desc: el('desc').value, desc_fr: '', url: '#', topic: 'x', level: el('level').value || LEVEL_KEYS[0], skills: checkedOf(f, 'skills'), forT: false }, 0);
       $('#upPreview').innerHTML = `<div class="item">${matInner(m)}${goBtn(m)}</div>`;
     };
     const syncLink = () => {
@@ -2113,8 +2111,8 @@
     f.onsubmit = async e => {
       e.preventDefault(); const err = $('#upErr'); err.textContent = '';
       const topic = el('topic').value.trim();
-      const material = { topic, level: el('level').value || '', title: el('title').value.trim(), skills: checkedOf(f, 'skills'), kw: el('kw').value.trim(), forT: el('forT').checked,
-        type: el('type').value, url: upSrc === 'link' ? el('url').value.trim() : '', desc: el('desc').value.trim(), desc_fr: el('desc_fr').value.trim(), minutes: 0, school: el('school').value.trim() };
+      const material = { topic, level: el('level').value || '', title: el('title').value.trim(), skills: checkedOf(f, 'skills'), kw: el('kw').value.trim(), forT: false,
+        type: el('type').value, url: upSrc === 'link' ? el('url').value.trim() : '', desc: el('desc').value.trim(), desc_fr: '', minutes: 0, school: el('school').value.trim() };
       const fail = msg => { err.textContent = msg; toast(msg); };
       if (SCHOOLS.length && !material.school) { el('school').focus(); return fail(t('needSchool')); }
       const fl = upSrc === 'file' ? $('#f-file').files[0] : null;
