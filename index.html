@@ -190,6 +190,27 @@
   .ocard b em { font-style: normal; font-size: 11px; font-weight: 900; color: #fff; background: var(--g-d); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
   .ocard small { display: block; margin-top: 3px; font-size: 13px; font-weight: 800; color: var(--sub); }
   .ocard .arr { flex: none; font-size: 28px; font-weight: 900; color: #C9B8A6; }
+  /* 12-03 원샷Pick 학습영상: 카드(세로 포스터 + 한국어 한 줄 + 판 단추 둘) · 재생 덮개 */
+  .vgrid { display: grid; gap: 12px; margin-top: 14px; }
+  .vcard { display: flex; gap: 14px; align-items: stretch; min-width: 0; background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 12px; box-shadow: var(--press); }
+  .vpos { position: relative; flex: none; width: 84px; aspect-ratio: 9 / 16; border: 0; padding: 0; border-radius: 14px; overflow: hidden; background: #2B2118; }
+  .vpos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vpl { position: absolute; inset: 0; margin: auto; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--coral); display: grid; place-items: center; font-size: 14px; padding-left: 2px; }
+  .vtx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .vtx b { font-size: 17px; font-weight: 900; letter-spacing: -.03em; line-height: 1.3; word-break: keep-all; }
+  .vtx small { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .vbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px; }
+  .vbtns button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); font: inherit; font-size: 14px; font-weight: 900; color: var(--ink); }
+  .vbtns button:first-child { background: var(--coral); border-color: var(--coral); color: #fff; }
+  html.vopen, html.vopen body { overflow: hidden; }
+  #vover { position: fixed; inset: 0; z-index: 100; background: rgba(20,14,10,.86); display: grid; place-items: center; padding: 12px; }
+  .vbox { width: min(420px, 100%, calc((100svh - 90px) * 9 / 16)); }
+  .vtop { display: flex; align-items: center; gap: 8px; color: #fff; margin-bottom: 8px; }
+  .vtop b { flex: 1; min-width: 0; font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vtop .vk { flex: none; font-size: 12px; font-weight: 900; background: rgba(255,255,255,.16); border-radius: 999px; padding: 3px 10px; }
+  .vtop .vx { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 16px; font-weight: 900; }
+  .vframe { aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #000; }
+  .vframe iframe, .vframe video { width: 100%; height: 100%; border: 0; display: block; }
   .tcard { position: relative; }
   .tw2 { position: absolute; right: 10px; top: 12px; display: flex; gap: 3px; }
   .tw2 span { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
@@ -739,7 +760,8 @@
     /* 하나랑 탭 · 첫 화면 두 길(넓은 화면, 2026-11-17) — 왼쪽 메뉴에서는 탭이 위아래로 늘어나지 않게 */
     .tab { flex: none; max-width: none; }
     .tab span { text-align: left; }
-    .olist { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .olist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }   /* 12-03 카드 넷(학습영상 더함)이라 둘씩 */
+    .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .hw { padding: 14px 16px; }
     .hw b { font-size: 17px; }
     .hw small { font-size: 12.5px; }
@@ -866,7 +888,7 @@
       // 하나랑 탭 · 놀러 가요 · 하나랑 이야기(2026-11-17 한글원샷 큰 집 1단계)
       // 11-28 휴먼쌤 "놀러가요 / 하나랑 이야기 -> 이건 한글원샷에서 공식제공하는 대화콘텐츠이고 실제 생성AI가 아니라는 걸 강조해서 하나의 버튼으로" · "'하나랑'이라는 탭이지만 다른 이름 없을까"
       tabHana: '원샷Pick', hwT: '상황별 대화 연습', hwBadge: '공식', hwDs: '3D 대화연습 5곳 · 하나와 채팅 17가지',
-      noriT: '한국 전통놀이', noriDs: '윷놀이 · 공기 · 딱지 · 제기 등 8가지 · 두 팀으로', noriN: '8가지', ocPlay: '3D 상황별 대화연습',
+      noriT: '한국 전통놀이', noriDs: '윷놀이 · 공기 · 딱지 · 제기 등 8가지 · 두 팀으로', noriN: '8가지', vdT: '학습영상', vdN: n => `상황극 ${n}가지 · 영어 · 프랑스어`, vdClose: '닫기', ocPlay: '3D 상황별 대화연습',
       hHero: '하나랑 한국어로<br>놀고 이야기해요',
       plT: '3D 상황별 대화연습', plN: '5곳', plIntro: '하나가 집주인 · 점원 · 역무원 · 약사로 나와요. 그 장소에서 쓰는 말과 낱말 10개를 배워요. 가입 없이 바로 열려요.',
       plSheet: '활동지 PDF', plTalk: '하나와 채팅하기', plLib: n => `자료실 · ${n}`, plMeta: m => `약 ${m}분 · 낱말 10개`,
@@ -957,7 +979,7 @@
       wCanT: 'Ce que tu peux y faire',
       wCan: [['🗺️', 'Choisis un pays sur la carte d’Europe et promène-toi avec ton personnage pour trouver les écoles.'], ['🏫', 'En classe, réponds au quiz du directeur et découvre l’école : livre, album photo, TV, tableau d’affichage.'], ['💬', 'Retrouve les visiteurs connectés et salue-les avec des bulles en coréen (20 phrases au choix).']],
       tabHana: 'Oneshot Pick', hwT: 'Dialogues en situation', hwBadge: 'Officiel', hwDs: '5 lieux en 3D · 17 dialogues avec Hana',
-      noriT: 'Jeux traditionnels coréens', noriDs: 'Yut, gonggi, ddakji, jegi… 8 jeux · en deux équipes', noriN: '8 jeux', ocPlay: 'Dialogues en 3D',
+      noriT: 'Jeux traditionnels coréens', noriDs: 'Yut, gonggi, ddakji, jegi… 8 jeux · en deux équipes', noriN: '8 jeux', vdT: 'Vidéos', vdN: n => `${n} saynètes · anglais · français`, vdClose: 'Fermer', ocPlay: 'Dialogues en 3D',
       hHero: 'Joue et parle<br>coréen avec Hana',
       plT: 'Allons-y !', plN: '5 lieux', plIntro: 'Hana joue l’hôtesse, la vendeuse, l’agente du métro et la pharmacienne. Apprends les phrases du lieu et 10 mots. Sans inscription.',
       plSheet: 'Fiche PDF', plTalk: 'Parler avec Hana', plLib: n => `Ressources · ${n}`, plMeta: m => `env. ${m} min · 10 mots`,
@@ -1044,7 +1066,7 @@
     wCanT: 'What you can do there',
     wCan: [['🗺️', 'Pick a country on the map of Europe and walk around with your character to find the schools.'], ['🏫', 'In a classroom, answer the principal’s quiz and look around the school: book, photo album, TV, notice board.'], ['💬', 'Meet people who are online at the same time and say hello with Korean speech bubbles (20 set phrases).']],
     tabHana: 'Oneshot Pick', hwT: 'Talk in real situations', hwBadge: 'Official', hwDs: '5 places in 3D · 17 talks with Hana',
-    noriT: 'Korean traditional games', noriDs: 'Yut, gonggi, ddakji, jegi… 8 games · in two teams', noriN: '8 games', ocPlay: '3D talk practice',
+    noriT: 'Korean traditional games', noriDs: 'Yut, gonggi, ddakji, jegi… 8 games · in two teams', noriN: '8 games', vdT: 'Videos', vdN: n => `${n} skits · English · French`, vdClose: 'Close', ocPlay: '3D talk practice',
     hHero: 'Play and talk<br>in Korean with Hana',
     plT: 'Let’s go!', plN: '5 places', plIntro: 'Hana plays the host, the shop clerk, the station staff and the pharmacist. Learn the phrases for each place and 10 words. No sign-up needed.',
     plSheet: 'Worksheet PDF', plTalk: 'Talk with Hana', plLib: n => `Library · ${n}`, plMeta: m => `about ${m} min · 10 words`,
@@ -1777,6 +1799,25 @@
   // 주제 이름(자료실 소주제)으로 잇는다 — 관리자가 소주제 이름을 바꾸면 그 주제의 길만 안 보이고 다른 곳은 그대로다.
   // 놀러 가요 글은 world.human-teacher.com/korean/ 소개 글, 하나 주제는 hana.human-teacher.com /api/topics(2026-11-17)에서 옮겼다. 거기가 바뀌면 여기도 맞춘다.
   const XR_BASE = 'https://world.human-teacher.com/';
+  // 원샷Pick '학습영상'(2026-12-03 휴먼쌤 "영상은 유튜브 링크 당겨오는걸로 할게 … 한글원샷 별도 유튜브 채널" · "기존 영상들을 미리 옮기는작업부터").
+  // 상황극 하나에 판 둘: en = 한글원샷 유튜브 숏츠 영상 ID(한 · 영 · 불 자막), fr = 프랑스어판(아직 유튜브에 없어 human-teacher.com의 mp4 — 유튜브에 올리면 { yt: 'ID' }로 바꾼다).
+  // 새 영상은 한 줄 더하면 끝. topic은 자료실 소주제 이름(그 주제 화면으로 잇는 데 씀).
+  const VID_MP4 = 'https://human-teacher.com/cloud/assets/videos/';
+  const VIDEOS = [
+    { slug: 'greeting', n: '09', topic: '처음 만남', ko: '프랑스에서 왔어요', fr: 'Je viens de France', en: 'I’m from France', enYt: 'VzSq_TTSrDk' },
+    { slug: 'cafe', n: '01', topic: '카페', ko: '아이스 아메리카노 한 잔 주세요', fr: 'Un americano glacé, s’il vous plaît', en: 'An iced americano, please', enYt: 'qEzcRwbXE0k' },
+    { slug: 'restaurant', n: '02', topic: '식당', ko: '몇 분이세요?', fr: 'Vous êtes combien ?', en: 'How many people?', enYt: 'vzJCjt3s4OE' },
+    { slug: 'bill', n: '10', topic: '식당', ko: '계산해 주세요', fr: 'L’addition, s’il vous plaît', en: 'Check, please', enYt: '_S0G718qi2k' },
+    { slug: 'store', n: '00', topic: '편의점', ko: '봉투 필요하세요?', fr: 'Vous avez besoin d’un sac ?', en: 'Do you need a bag?', enYt: 'ame7a-TD6C0' },
+    { slug: 'market', n: '06', topic: '시장', ko: '이거 얼마예요?', fr: 'C’est combien ?', en: 'How much is this?', enYt: 'o328mEnk7q4' },
+    { slug: 'fitting', n: '05', topic: '옷가게', ko: '이거 입어 봐도 돼요?', fr: 'Je peux l’essayer ?', en: 'Can I try this on?', enYt: 'E_-kaQdWWL4' },
+    { slug: 'directions', n: '03', topic: '길 묻기', ko: '지하철역이 어디예요?', fr: 'Où est le métro ?', en: 'Where is the subway station?', enYt: 'ku_xGtPUqts' },
+    { slug: 'taxi', n: '04', topic: '택시', ko: '명동으로 가 주세요', fr: 'À Myeongdong, s’il vous plaît', en: 'To Myeongdong, please', enYt: 'BROPkj4K1hE' },
+    { slug: 'pharmacy', n: '07', topic: '약국', ko: '머리가 아파요', fr: 'J’ai mal à la tête', en: 'I have a headache', enYt: '731Spxg2lMA' },
+    { slug: 'hotel', n: '08', topic: '호텔', ko: '체크인하려고요', fr: 'Je voudrais faire le check-in', en: 'I’d like to check in', enYt: 'AUZzwKRW7FA' },
+  ];
+  const vidPoster = v => `${VID_MP4}posters/${v.n}-${v.slug}.jpg`;
+  const vidFrMp4 = v => `${VID_MP4}${v.n}-${v.slug}.mp4`;
   const PLAY = [
     { id: 'hanok', topic: '하나네 집', emo: '🏠', bg: '#FFE9D6', min: 8, ko: '하나네 집에 놀러 가요', fr: 'Visite chez Hana', en: 'Visit Hana’s house',
       dKo: '한옥 부엌에서 물건 이름을 듣고, 하나가 말하는 대로 밥상을 차려 같이 먹어요.', dFr: 'Dans une cuisine coréenne traditionnelle, écoute le nom des objets et mets la table comme Hana le demande.',
@@ -1829,14 +1870,23 @@
   //   ''   = 고르는 화면(3D 상황별 대화연습 · 하나와 채팅하기 · 한국 전통놀이)
   //   play = 3D 5곳 · talk = 하나와 채팅 · conv = 둘을 한 화면에(첫 화면 '상황별 대화 연습' 단추가 여는 곳, 11-28 판 그대로)
   function viewHana(sub) {
-    if (!['play', 'talk', 'conv'].includes(sub)) {
+    if (!['play', 'talk', 'conv', 'video'].includes(sub)) {
       const oc = (href, ic, bg, title, meta) => `<a class="ocard" href="${href}"><span class="oic" style="background:${bg}">${ic}</span>`
         + `<span class="tx"><b>${esc(title)}<em>${esc(t('hwBadge'))}</em></b><small>${esc(meta)}</small></span><span class="arr">›</span></a>`;
       return `<header class="appbar"><b class="atitle">${esc(t('tabHana'))}</b>${langToggle(true)}</header><div class="pad"><section class="olist">`
         + oc('#/hana/play', '🎮', 'var(--g-l)', t('ocPlay'), t('plN'))
         + oc('#/hana/talk', '💬', '#FFE4EC', t('hkT'), t('hkN'))
         + oc(noriHref(), YUT_IC, '#FFF0D6', t('noriT'), t('noriN'))
+        + oc('#/hana/video', '🎬', '#E3ECFF', t('vdT'), t('vdN')(VIDEOS.length))
         + `</section></div>`;
+    }
+    if (sub === 'video') {
+      // 상황극마다 카드 하나: 포스터 · 한국어 한 줄 · 뜻 · 주제, 아래 판 단추 둘(English 숏츠 · Français). 누르면 그 자리에서 재생(viewVideo 덮개)
+      const tpL = name => { const tp = data.topics.find(x => x.name === name); return tp ? topicLabel(tp).big : name; };
+      const card = v => `<div class="vcard"><button type="button" class="vpos" data-vplay="${esc(v.slug)}|${lang === 'en' ? 'en' : 'fr'}" aria-label="${esc(v.ko)}"><img src="${esc(vidPoster(v))}" alt="" loading="lazy"><span class="vpl" aria-hidden="true">▶</span></button>`
+        + `<div class="vtx"><b>${esc(v.ko)}</b><small>${esc(lang === 'ko' ? tpL(v.topic) : pickL(v.ko, v.fr, v.en))}</small>`
+        + `<div class="vbtns"><button type="button" data-vplay="${esc(v.slug)}|en">▶ English</button><button type="button" data-vplay="${esc(v.slug)}|fr">▶ Français</button></div></div></div>`;
+      return barSub(t('vdT'), '#/hana') + `<div class="pad"><div class="vgrid">${VIDEOS.map(card).join('')}</div></div>`;
     }
     const head = barSub(sub === 'play' ? t('ocPlay') : sub === 'talk' ? t('hkT') : t('hwT'), '#/hana');
     const hero = `<section class="whero hh"><h1>${t('hHero')}</h1><div class="mascot">👋</div></section>`;
@@ -2714,7 +2764,27 @@
   }
 
   // 누르기는 한곳에서 받는다
+  // 학습영상 재생 덮개(12-03): 유튜브는 개인정보 보호 모드 주소(누르기 전엔 쿠키 없음) · 같은 채널 추천만, 프랑스어판은 mp4. 닫으면 덮개째 지워 소리도 멈춘다
+  function closeVideo() { const o = $('#vover'); if (o) o.remove(); document.documentElement.classList.remove('vopen'); }
+  function openVideo(slug, kind) {
+    const v = VIDEOS.find(x => x.slug === slug); if (!v) return;
+    closeVideo();
+    const cc = lang === 'en' ? 'en' : lang === 'fr' ? 'fr' : 'ko';
+    const media = kind === 'en' && v.enYt
+      ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.enYt)}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=${cc}&hl=${cc}" title="${esc(v.ko)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      : `<video src="${esc(vidFrMp4(v))}" poster="${esc(vidPoster(v))}" controls autoplay playsinline></video>`;
+    const o = document.createElement('div');
+    o.id = 'vover'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', v.ko);
+    o.innerHTML = `<div class="vbox"><div class="vtop"><b>${esc(v.ko)}</b><span class="vk">${kind === 'en' ? 'English' : 'Français'}</span><button type="button" class="vx" data-vclose aria-label="${esc(t('vdClose'))}">✕</button></div><div class="vframe">${media}</div></div>`;
+    document.body.appendChild(o); document.documentElement.classList.add('vopen');
+    o.querySelector('.vx').focus();
+  }
+  window.addEventListener('hashchange', closeVideo);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#vover')) closeVideo(); });
+
   document.addEventListener('click', e => {
+    const VP = e.target.closest('[data-vplay]'); if (VP) { const [s, k] = VP.dataset.vplay.split('|'); openVideo(s, k); return; }
+    if (e.target.closest('[data-vclose]') || e.target.id === 'vover') { closeVideo(); return; }
     const L = e.target.closest('[data-lang]'); if (L) { lang = L.dataset.lang; render(true); return; }
     const G = e.target.closest('[data-group]'); if (G) { groupFilter = G.dataset.group; render(true); return; }
     const V = e.target.closest('[data-level]'); if (V) { const p = route(), tq = p[0] === 'q' ? topicByQid(p[1]) : null; history.replaceState(null, '', topicHref(tq ? tq.name : (p[1] || ''), V.dataset.level)); render(true); return; }
