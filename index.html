@@ -1440,7 +1440,8 @@
     const search = data.materials.length ? `<label class="srch lib">${ICON.search}<input id="libQ" type="search" enterkeyhint="search" placeholder="${esc(t('libSearch'))}" value="${esc(libQ)}" aria-label="${esc(t('libSearch'))}">`
       + `<button type="button" class="sx" data-libqx aria-label="${esc(t('clearQ'))}"${libQ ? '' : ' hidden'}>✕</button><a class="cond" href="#/find" aria-label="${esc(mt('find'))}">${esc(mt('cond'))}</a></label>` : '';
     void chips;   // 12-03 시안: 묶음 칩 줄 · 조건으로 찾기 카드는 내림(조건은 찾기 칸 안 단추로)
-    return barHome() + `<div class="pad">${hero}${notice}${hways()}${newRow()}${search}<div id="libBody">${libBody(shown)}</div>${skillRow()}${footLine()}</div>`;
+    // 12-03 휴먼쌤 "굳이 주제로 찾기 조건으로찾기 이걸 다 구분해야돼? 하나로 하면": 주제로 찾기 줄(skillRow)도 내림 — 주제는 '조건' 안에서 고른다
+    return barHome() + `<div class="pad">${hero}${notice}${hways()}${newRow()}${search}<div id="libBody">${libBody(shown)}</div>${footLine()}</div>`;
   }
   // 조건으로 찾기 입구 · 배울 것 줄(2026-11-27 휴먼쌤 "검색할때도 조건에 맞게 하면 찾을수있꼬")
   function findEntry() {
